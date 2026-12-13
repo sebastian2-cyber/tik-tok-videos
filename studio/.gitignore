@@ -1,2 +1,4 @@
 cache/
 __pycache__/
+# fertige Videos (oft >50 MB) nicht committen
+videos/*/*.mp4
