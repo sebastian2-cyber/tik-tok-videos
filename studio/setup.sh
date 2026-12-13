@@ -6,7 +6,7 @@ DEBIAN_FRONTEND=noninteractive apt-get install -y -qq libegl1 libegl-mesa0 libgl
   libsm6 libxi6 libxrender1 libxxf86vm1 libxfixes3 ffmpeg >/dev/null 2>&1 || \
   (apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq libegl1 libegl-mesa0 libgl1-mesa-dri \
    libgl1 libxkbcommon0 libsm6 libxi6 libxrender1 libxxf86vm1 libxfixes3 ffmpeg)
-pip install -q bpy edge-tts fonttools brotli numpy pillow
+pip install -q bpy edge-tts fonttools brotli numpy pillow scipy
 if [ ! -f fonts/Montserrat-800.ttf ]; then
   mkdir -p fonts && cd fonts
   for p in montserrat cabin; do npm pack -s @fontsource/$p >/dev/null && tar xzf fontsource-$p-*.tgz && mv package $p && rm fontsource-$p-*.tgz; done
