@@ -314,7 +314,7 @@ def composite(story, shots, total, work, out_video, audio):
     subs = sub_chunks([l for s in shots for l in s["lines"]])
     sub_cache = {}
     ff = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{OW}x{OH}",
-                           "-r", str(FPS), "-i", "-", "-i", audio, "-c:v", "libx264", "-preset", "medium", "-crf", "17",
+                           "-r", str(FPS), "-i", "-", "-i", audio, "-c:v", "libx264", "-preset", "slow", "-crf", "24",
                            "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-shortest", "-movflags", "+faststart",
                            out_video], stdin=subprocess.PIPE)
     for s in shots:
