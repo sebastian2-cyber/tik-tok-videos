@@ -3,8 +3,8 @@ import math
 import bpy
 from space import *
 
-VOICE = dict(voice_id="pNInz6obpgDQGcFmaJgB", model_id="eleven_multilingual_v2",
-             stability=0.42, similarity_boost=0.8, style=0.3, speed=1.06)
+VOICE = dict(voice_id="ZbrLkeK64iMQ0miuliH4", model_id="eleven_v3",  # Dean – warm, friendly, calm
+             stability=0.5, similarity_boost=0.75, style=0.0)
 
 # Each shot: lines (sub = shown, say = spoken if different), kw = (word shown big, style, word in line that triggers it)
 # styles: glitch | knock | serif | hud

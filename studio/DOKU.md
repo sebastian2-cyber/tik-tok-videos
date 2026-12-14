@@ -8,8 +8,9 @@
 - Schnitt bei jedem Satz (alle 2–5 s), nie ein Standbild ohne Bewegung.
 
 ## Stimme
-- ElevenLabs, Stimme **Adam** (`pNInz6obpgDQGcFmaJgB`), `eleven_multilingual_v2`, stability 0.42, style 0.3, speed 1.06.
-  Tief (~120 Hz), ruhig, ernst. Schlüssel liegt als Netzwerk-Secret in der Cloud-Umgebung (Header `xi-api-key`).
+- ElevenLabs, Stimme **Dean – warm, friendly, calm** (`ZbrLkeK64iMQ0miuliH4`), Modell **`eleven_v3`**,
+  stability 0.5, similarity 0.75, style 0. Vom Nutzer gewählt: klingt wie ein echter Mensch, nicht nach KI.
+  (Adam/multilingual_v2 war dem Nutzer zu robotisch – nicht mehr verwenden.) Schlüssel liegt als Netzwerk-Secret in der Cloud-Umgebung (Header `xi-api-key`).
 - Zahlen im `say`-Text ausschreiben („dreizehn Komma acht“), im Untertitel als Ziffern.
 
 ## Bild
@@ -22,8 +23,9 @@
 - Untertitel: Oswald, Gelb (248,204,28), unten mittig, max. 6 Wörter, ohne Schlusspunkt.
 
 ## Ton
-- Dunkle Drone (Sub-Bass D, Pad, Wind, Schimmer), ab der Wendung Herzschlag-Pulse, Riser vor dem Schluss,
-  Boom beim Serif-Wort. Whoosh + Glitch-Sound bei Schnitten. Lautheit −14 LUFS.
+- **Keine Hintergrundmusik** – die legt der Nutzer selbst in TikTok drunter. Nur Stimme + Effekte:
+  Whoosh + Glitch-Sound bei Schnitten, Glitch beim Schlagwort, Boom beim Serif-Wort, Riser vor dem Schluss.
+  Lautheit −14 LUFS. (Eigene Drone gibt es noch: `MUSIC = True` in der story.py.)
 
 ## Bauen
 `python3 studio/doku/make_doku.py <slug> --still --preview` (Standbilder) → `python3 studio/doku/make_doku.py <slug>`

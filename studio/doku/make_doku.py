@@ -138,7 +138,9 @@ def render_shots(slug, shots, work, preview=False, still=False, only=None):
         if s["sh"].get("photo") or (only and s["k"] not in only):
             continue
         d = os.path.join(work, f"shot_{s['k']:02d}" + ("_still" if still else ""))
-        if not still and not preview and os.path.exists(os.path.join(d, "DONE")):
+        stamp = os.path.join(d, "FRAMES")
+        if not still and not preview and os.path.exists(os.path.join(d, "DONE")) and \
+                os.path.exists(stamp) and open(stamp).read().strip() == str(s["n"]):
             continue
         t = time.time()
         args = [sys.executable, os.path.join(HERE, "render_doku_shot.py"), slug, str(s["k"]), str(s["n"]), d]
@@ -150,6 +152,8 @@ def render_shots(slug, shots, work, preview=False, still=False, only=None):
         if r.returncode:
             print(r.stdout[-2500:], r.stderr[-2500:])
             raise SystemExit(f"shot {s['k']} failed")
+        if not still and not preview:
+            open(stamp, "w").write(str(s["n"]))
         print(f"shot {s['k']:02d} rendered ({s['n']} fr, {time.time() - t:.0f}s)", flush=True)
 
 
@@ -451,7 +455,7 @@ def sfx(kind, rng):
     raise ValueError(kind)
 
 
-def mix(voice_mp3, shots, total, out_wav):
+def mix(voice_mp3, shots, total, out_wav, with_music=False):
     rng = np.random.default_rng(5)
     v = np.frombuffer(subprocess.run(["ffmpeg", "-v", "error", "-i", voice_mp3, "-ac", "1", "-ar", str(SR), "-f", "s16le",
                                       "-"], capture_output=True).stdout, np.int16).astype(np.float32) / 32768
@@ -475,7 +479,8 @@ def mix(voice_mp3, shots, total, out_wav):
             if s["sh"]["kw"][1] == "serif":
                 add(sfx("boom", rng), s["kw_t"], 1.0)
     add(sfx("riser", rng), shots[-1]["t0"] - 2.3, 0.7)
-    mus = music(total, shots)
+    # Musik legt der Nutzer selbst drunter -> standardmäßig aus (story.MUSIC = True schaltet sie ein)
+    mus = music(total, shots) if with_music else np.zeros(n)
     env = np.convolve(np.abs(voice), np.ones(4410) / 4410, "same")
     duck = 1 - 0.35 * np.clip(env / (env.max() + 1e-9) * 5, 0, 1)
     out = voice / (np.abs(voice).max() + 1e-9) * 0.9 + mus * 0.2 * duck + fx * 0.35
@@ -512,7 +517,7 @@ def main():
     if "--still" in a or only:
         return
     total = total_f / FPS
-    wav = mix(voice, shots, total, os.path.join(work, "mix.wav"))
+    wav = mix(voice, shots, total, os.path.join(work, "mix.wav"), getattr(story, "MUSIC", False))
     out = os.path.join(ROOT, "videos", slug, f"{slug}.mp4")
     composite(story, shots, total_f, work, out, wav)
     print("DONE", out)

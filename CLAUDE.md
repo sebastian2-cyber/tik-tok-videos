@@ -13,4 +13,4 @@ Wenn der Nutzer ein neues Video will:
    Doku: `cd studio && python3 doku/make_doku.py <slug> --still --preview`
    Klötzchen: `cd studio && python3 make_video.py <slug> --still --preview && python3 tests/sheet.py <slug>`
 5. Final rendern im Hintergrund (Doku ≈30 min, Klötzchen ≈50 min) → MP4 an den Nutzer schicken.
-Stimme: ElevenLabs (Schlüssel als Secret in der Umgebung). Fertige Videos nicht ins Repo committen, wenn > 50 MB.
+Stimme: ElevenLabs **Dean (eleven_v3)**, klingt menschlich – Schlüssel als Secret in der Umgebung. Keine Hintergrundmusik (legt der Nutzer selbst drunter). Fertige Videos nicht ins Repo committen, wenn > 50 MB.
