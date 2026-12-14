@@ -401,7 +401,7 @@ def composite(story, shots, total, work, out_video, audio):
             if kwf is not None and g >= kwf - 1:
                 mask, col, shadow = layers[s["k"]]
                 fade = min(1.0, (age + 2) / 5)
-                a = a * (1 - shadow * 0.6 * fade)
+                a = a * (1 - shadow * (0.85 if style in ("hud", "serif") else 0.6) * fade)
                 if style == "knock":
                     fill = np.clip(a * 2.2 + 0.18, 0, 1)
                     a = a * (1 - 0.25 * fade)

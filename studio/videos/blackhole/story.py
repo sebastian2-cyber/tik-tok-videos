@@ -52,7 +52,7 @@ def s_hook(n):
 
 def s_orbit(n, side=1):
     stars(0.35, rot_z=60 + 40 * side, tint=(1, 0.9, 0.85))
-    _bh(6.5, n=n)
+    _bh(3.6, n=n)
     camera((-4.5 * side, -8.0, 1.6), (0, 0, 0), lens=38, loc2=(3.0 * side, -8.6, 1.0), f1=n)
 
 
@@ -103,7 +103,7 @@ def s_gone(n):
 
 def s_burn(n):
     stars(0.2, rot_z=70, tint=(1, 0.8, 0.7))
-    _bh(7.0, n=n)
+    _bh(4.2, n=n)
     disk_light((0, -1.0, 0.3), 2200, ORANGE)
     a = astronaut((0.25, -3.3, 0.05), scale=0.42, glow=((1.0, 0.35, 0.08), 0.0))
     # glow ramps up: suit and pack emission
@@ -121,7 +121,7 @@ def s_burn(n):
 
 def s_top(n):
     stars(0.3, rot_z=100, tint=(1, 0.9, 0.85))
-    gargantua((0, 0, 0), 1.1, 22, 6.5, spin=(0, 12), f1=n)
+    gargantua((0, 0, 0), 1.1, 22, 3.4, spin=(0, 12), f1=n)
     camera((0, -7.5, 3.0), (0, 0, -0.2), lens=36, loc2=(0, -6.4, 2.4), f1=n)
 
 
@@ -136,7 +136,7 @@ def s_calm(n):
 
 def s_cross(n):
     stars(0.35, rot_z=60, tint=(1, 0.9, 0.85))
-    _bh(6.5, n=n)
+    _bh(3.8, n=n)
     bpy.context.scene.render.use_motion_blur = True
     bpy.context.scene.render.motion_blur_shutter = 1.2
     camera((0, -8.0, 0.25), (0, 0, 0), lens=30, loc2=(0, -1.2, 0.02), f1=n)
@@ -159,7 +159,7 @@ def s_inside(n, tint=(1.0, 0.35, 0.15)):
 
 def s_future(n):
     stars(0.0)
-    gargantua((0, 0, 0), 1.1, 0, 5.0, spin=(0, 30), f1=n, lensed=False)   # face-on: ring closing around you
+    gargantua((0, 0, 0), 1.1, 0, 3.2, spin=(0, 30), f1=n, lensed=False)   # face-on: ring closing around you
     camera((0, -0.01, 9.0), (0, 0, 0), lens=30, loc2=(0, -0.01, 4.0), f1=n)
 
 
