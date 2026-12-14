@@ -196,8 +196,9 @@ def bloom(img, strength=1.0):
     k = 140
     ker = np.ones(k, np.float32) / k * 6
     streak = np.apply_along_axis(lambda r: np.convolve(r, ker, "same"), 1, streak_src.mean(2))
-    streak = streak[..., None] * np.array([0.45, 0.6, 1.0], np.float32)
+    streak = np.minimum(streak, 0.45)[..., None] * np.array([0.45, 0.6, 1.0], np.float32)
     add = (glow * 0.9 + streak * 0.9) * strength
+    add = add * np.clip(1.4 - s.mean(2, keepdims=True) * 1.6, 0.15, 1)   # no extra glow where it is bright already
     add = np.asarray(Image.fromarray((np.clip(add, 0, 1) * 255).astype(np.uint8)).resize((OW, OH), Image.BILINEAR),
                      np.float32) / 255
     return add
