@@ -647,3 +647,255 @@ def area_light(loc, target, size=2.0, energy=200, color=(1, 0.95, 0.85)):
     o.location = loc
     o.rotation_euler = (Vector(loc) - Vector(target)).to_track_quat("Z", "Y").to_euler()
     return o
+
+
+# ------------------------------------------------------------------ astronaut + better black hole
+def _capsule(a, b, r, mat, parent):
+    o = _rod(a, b, r, mat, parent, verts=16)
+    for p in (a, b):
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=16, ring_count=8, radius=r, location=p)
+        s = bpy.context.object
+        s.data.materials.append(mat)
+        s.parent = parent
+        bpy.ops.object.shade_smooth()
+    bpy.context.view_layer.objects.active = o
+    o.select_set(True)
+    bpy.ops.object.shade_smooth()
+    return o
+
+
+def astronaut(loc=(0, 0, 0), rot=(0, 0, 0), scale=1.0, glow=None, suit=(0.85, 0.85, 0.83)):
+    """Simple spacesuit figure (~1.8 units tall, facing -Y). glow=(color, strength) makes it emissive."""
+    root = bpy.data.objects.new("Astronaut", None)
+    bpy.context.collection.objects.link(root)
+    em = (glow[0], glow[1]) if glow else None
+    white = _mat("Suit", suit, 0.0, 0.6, bump_noise=0.15, emit=em)
+    visor = _mat("Visor", (1.0, 0.65, 0.25), 1.0, 0.08)
+    pack = _mat("Pack", (0.7, 0.7, 0.68), 0.2, 0.5, emit=em)
+    bpy.ops.mesh.primitive_cube_add(size=1, location=(0, 0, 0.25))
+    torso = bpy.context.object
+    torso.scale = (0.46, 0.3, 0.62)
+    bv = torso.modifiers.new("b", "BEVEL")
+    bv.width, bv.segments = 0.12, 4
+    torso.data.materials.append(white)
+    torso.parent = root
+    bpy.ops.mesh.primitive_cube_add(size=1, location=(0, 0.25, 0.32))
+    bp = bpy.context.object
+    bp.scale = (0.42, 0.22, 0.6)
+    b2 = bp.modifiers.new("b", "BEVEL")
+    b2.width, b2.segments = 0.05, 3
+    bp.data.materials.append(pack)
+    bp.parent = root
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=16, radius=0.21, location=(0, -0.02, 0.78))
+    h = bpy.context.object
+    bpy.ops.object.shade_smooth()
+    h.data.materials.append(white)
+    h.parent = root
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=16, radius=0.17, location=(0, -0.08, 0.79))
+    v = bpy.context.object
+    v.scale = (1.0, 0.85, 0.8)
+    bpy.ops.object.shade_smooth()
+    v.data.materials.append(visor)
+    v.parent = root
+    # arms (slightly spread) and legs
+    _capsule((0.27, 0, 0.48), (0.42, -0.08, 0.12), 0.085, white, root)
+    _capsule((0.42, -0.08, 0.12), (0.5, -0.22, -0.18), 0.08, white, root)
+    _capsule((-0.27, 0, 0.48), (-0.45, -0.05, 0.15), 0.085, white, root)
+    _capsule((-0.45, -0.05, 0.15), (-0.55, -0.2, -0.12), 0.08, white, root)
+    _capsule((0.13, 0, -0.1), (0.2, -0.05, -0.55), 0.1, white, root)
+    _capsule((0.2, -0.05, -0.55), (0.22, 0.05, -0.98), 0.095, white, root)
+    _capsule((-0.13, 0, -0.1), (-0.22, 0.02, -0.52), 0.1, white, root)
+    _capsule((-0.22, 0.02, -0.52), (-0.3, 0.12, -0.92), 0.095, white, root)
+    root.location = loc
+    root.rotation_euler = [math.radians(a) for a in rot]
+    root.scale = (scale, scale, scale)
+    return root
+
+
+def black_hole(loc=(0, 0, 0), r=2.6, tilt=8, strength=2.6, color=(1.0, 0.36, 0.08), halo=True):
+    """Interstellar-like black hole: thin accretion disk (doppler-brighter on one side), photon ring, black core."""
+    t, core = ring(loc, r, 0.16, color, strength, tilt=(tilt, 0, 0))
+    t.scale = (1, 1, 0.12)
+    nt = t.data.materials[0].node_tree
+    # doppler beaming: left side brighter
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+    nt.links.new(tc.outputs["Object"], sep.inputs[0])
+    mr = nt.nodes.new("ShaderNodeMapRange")
+    mr.inputs["From Min"].default_value = r
+    mr.inputs["From Max"].default_value = -r
+    mr.inputs["To Min"].default_value = 0.45
+    mr.inputs["To Max"].default_value = 1.9
+    nt.links.new(sep.outputs["X"], mr.inputs["Value"])
+    em = [n for n in nt.nodes if n.type == "EMISSION"][0]
+    src = em.inputs["Strength"].links[0].from_socket
+    mul = nt.nodes.new("ShaderNodeMath")
+    mul.operation = "MULTIPLY"
+    nt.links.new(src, mul.inputs[0])
+    nt.links.new(mr.outputs["Result"], mul.inputs[1])
+    nt.links.new(mul.outputs[0], em.inputs["Strength"])
+    core.scale = (0.95, 0.95, 0.95)
+    if halo:
+        hl, hc = ring((loc[0], loc[1] + 0.05, loc[2]), r * 0.57, 0.035, color, strength * 0.8, tilt=(90, 0, 0))
+        hl.scale = (1, 1, 1)
+        hc.hide_render = True
+        # thin bright photon ring
+        pr, pc = ring((loc[0], loc[1] - 0.02, loc[2]), r * 0.535, 0.008, (1.0, 0.75, 0.5), strength * 3, tilt=(90, 0, 0))
+        pr.scale = (1, 1, 1)
+        pc.hide_render = True
+    return t, core
+
+
+def disk_light(loc=(0, 0, 0), energy=400, color=(1.0, 0.45, 0.15)):
+    d = bpy.data.lights.new("Disk", "POINT")
+    d.energy, d.color, d.shadow_soft_size = energy, color, 2.0
+    o = bpy.data.objects.new("Disk", d)
+    bpy.context.collection.objects.link(o)
+    o.location = loc
+    return o
+
+
+def _annulus(name, r0, r1, seg=160, rings=10):
+    verts, faces = [], []
+    for i in range(rings + 1):
+        r = r0 + (r1 - r0) * i / rings
+        for j in range(seg):
+            t = 2 * math.pi * j / seg
+            verts.append((r * math.cos(t), r * math.sin(t), 0))
+    for i in range(rings):
+        for j in range(seg):
+            a, b = i * seg + j, i * seg + (j + 1) % seg
+            faces.append((a, b, b + seg, a + seg))
+    me = bpy.data.meshes.new(name)
+    me.from_pydata(verts, [], faces)
+    o = bpy.data.objects.new(name, me)
+    bpy.context.collection.objects.link(o)
+    return o
+
+
+def _disk_material(name, r0, r1, strength, doppler=True, streaks=(5, 5, 60)):
+    """Emission + transparent: hot white-yellow inner edge -> deep orange -> fades out; noise streaks; doppler."""
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    nt = m.node_tree
+    nt.nodes.remove(nt.nodes["Principled BSDF"])
+    out = nt.nodes["Material Output"]
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    ln = nt.nodes.new("ShaderNodeVectorMath")
+    ln.operation = "LENGTH"
+    nt.links.new(tc.outputs["Object"], ln.inputs[0])
+    rr = nt.nodes.new("ShaderNodeMapRange")          # 0 at inner edge, 1 at outer edge
+    rr.inputs["From Min"].default_value = r0
+    rr.inputs["From Max"].default_value = r1
+    nt.links.new(ln.outputs["Value"], rr.inputs["Value"])
+    ramp = nt.nodes.new("ShaderNodeValToRGB")
+    cr = ramp.color_ramp
+    cr.elements[0].position, cr.elements[0].color = 0.0, (1.0, 0.85, 0.6, 1)
+    cr.elements[1].position, cr.elements[1].color = 1.0, (0.25, 0.03, 0.0, 1)
+    e = cr.elements.new(0.18)
+    e.color = (1.0, 0.45, 0.1, 1)
+    e2 = cr.elements.new(0.5)
+    e2.color = (0.75, 0.16, 0.02, 1)
+    nt.links.new(rr.outputs["Result"], ramp.inputs["Fac"])
+    # intensity falls off outward (and a soft inner edge)
+    fall = nt.nodes.new("ShaderNodeMath")
+    fall.operation = "POWER"
+    inv = nt.nodes.new("ShaderNodeMath")
+    inv.operation = "SUBTRACT"
+    inv.inputs[0].default_value = 1.0
+    nt.links.new(rr.outputs["Result"], inv.inputs[1])
+    nt.links.new(inv.outputs[0], fall.inputs[0])
+    fall.inputs[1].default_value = 2.2
+    # streaks along the orbit
+    mp = nt.nodes.new("ShaderNodeMapping")
+    mp.inputs["Scale"].default_value = streaks
+    nz = nt.nodes.new("ShaderNodeTexNoise")
+    nz.inputs["Scale"].default_value = 2.5
+    nz.inputs["Detail"].default_value = 10
+    nt.links.new(tc.outputs["Object"], mp.inputs["Vector"])
+    nt.links.new(mp.outputs["Vector"], nz.inputs["Vector"])
+    st = nt.nodes.new("ShaderNodeMapRange")
+    st.inputs["From Min"].default_value = 0.3
+    st.inputs["From Max"].default_value = 0.72
+    st.inputs["To Min"].default_value = 0.35
+    st.inputs["To Max"].default_value = 1.5
+    nt.links.new(nz.outputs["Fac"], st.inputs["Value"])
+    mul = nt.nodes.new("ShaderNodeMath")
+    mul.operation = "MULTIPLY"
+    nt.links.new(fall.outputs[0], mul.inputs[0])
+    nt.links.new(st.outputs["Result"], mul.inputs[1])
+    mul2 = nt.nodes.new("ShaderNodeMath")
+    mul2.operation = "MULTIPLY"
+    mul2.inputs[1].default_value = strength
+    nt.links.new(mul.outputs[0], mul2.inputs[0])
+    last = mul2
+    if doppler:
+        sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+        nt.links.new(tc.outputs["Object"], sep.inputs[0])
+        dp = nt.nodes.new("ShaderNodeMapRange")
+        dp.inputs["From Min"].default_value = r1
+        dp.inputs["From Max"].default_value = -r1
+        dp.inputs["To Min"].default_value = 0.35
+        dp.inputs["To Max"].default_value = 2.0
+        nt.links.new(sep.outputs["X"], dp.inputs["Value"])
+        mul3 = nt.nodes.new("ShaderNodeMath")
+        mul3.operation = "MULTIPLY"
+        nt.links.new(mul2.outputs[0], mul3.inputs[0])
+        nt.links.new(dp.outputs["Result"], mul3.inputs[1])
+        last = mul3
+    em = nt.nodes.new("ShaderNodeEmission")
+    nt.links.new(ramp.outputs["Color"], em.inputs["Color"])
+    nt.links.new(last.outputs[0], em.inputs["Strength"])
+    tr = nt.nodes.new("ShaderNodeBsdfTransparent")
+    ad = nt.nodes.new("ShaderNodeAddShader")
+    nt.links.new(em.outputs[0], ad.inputs[0])
+    nt.links.new(tr.outputs[0], ad.inputs[1])
+    nt.links.new(ad.outputs[0], out.inputs[0])
+    return m
+
+
+def gargantua(loc=(0, 0, 0), rs=1.4, tilt=6, strength=6.0, spin=(0, 25), f1=100, lensed=True):
+    """Interstellar-style black hole: black shadow, wide glowing disk, lensed disk arc over/under the shadow."""
+    strength *= 0.55
+    root = bpy.data.objects.new("BH", None)
+    bpy.context.collection.objects.link(root)
+    root.location = loc
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=64, ring_count=32, radius=rs)
+    core = bpy.context.object
+    cm = bpy.data.materials.new("Shadow")
+    cm.use_nodes = True
+    n2 = cm.node_tree
+    n2.nodes.remove(n2.nodes["Principled BSDF"])
+    e2 = n2.nodes.new("ShaderNodeEmission")
+    e2.inputs["Color"].default_value = (0, 0, 0, 1)
+    n2.links.new(e2.outputs[0], n2.nodes["Material Output"].inputs[0])
+    core.data.materials.append(cm)
+    core.parent = root
+    disk = _annulus("Disk", rs * 1.25, rs * 4.2)
+    disk.data.materials.append(_disk_material("DiskM", rs * 1.25, rs * 4.2, strength))
+    disk.parent = root
+    disk.rotation_euler = (math.radians(tilt), 0, math.radians(spin[0]))
+    disk.keyframe_insert("rotation_euler", frame=1)
+    disk.rotation_euler = (math.radians(tilt), 0, math.radians(spin[1]))
+    disk.keyframe_insert("rotation_euler", frame=f1)
+    linear(disk)
+    if lensed:   # the far side of the disk, bent over and under the shadow (faces the -Y camera)
+        halo = _annulus("Lensed", rs * 1.02, rs * 1.9)
+        halo.data.materials.append(_disk_material("LensM", rs * 1.02, rs * 1.9, strength * 0.9, streaks=(4, 4, 4)))
+        halo.parent = root
+        halo.rotation_euler = (math.radians(90), 0, 0)
+        halo.location = (0, 0.02, 0)
+        pr = _annulus("Photon", rs * 1.0, rs * 1.035, seg=200, rings=1)
+        pm = bpy.data.materials.new("PhotonM")
+        pm.use_nodes = True
+        n3 = pm.node_tree
+        n3.nodes.remove(n3.nodes["Principled BSDF"])
+        e3 = n3.nodes.new("ShaderNodeEmission")
+        e3.inputs["Color"].default_value = (1.0, 0.8, 0.55, 1)
+        e3.inputs["Strength"].default_value = strength * 2.5
+        n3.links.new(e3.outputs[0], n3.nodes["Material Output"].inputs[0])
+        pr.data.materials.append(pm)
+        pr.parent = root
+        pr.rotation_euler = (math.radians(90), 0, 0)
+        pr.location = (0, -0.01, 0)
+    return root

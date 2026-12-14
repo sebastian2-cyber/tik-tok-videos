@@ -123,12 +123,13 @@ def sub_chunks(lines):
             chunks.append(cur)
     out = []
     for i, c in enumerate(chunks):
-        txt = " ".join(w for w, _, _ in c)
-        txt = re.sub(r"[.,;:!]+$", "", txt).replace("…", "")
+        words = [(w.replace("…", ""), ws, we) for w, ws, we in c]
+        words[-1] = (re.sub(r"[.,;:!]+$", "", words[-1][0]), words[-1][1], words[-1][2])
+        words = [w for w in words if w[0]]
         t0 = c[0][1] - 0.05
         t1 = chunks[i + 1][0][1] - 0.05 if i + 1 < len(chunks) else c[-1][2] + 0.6
         t1 = min(t1, c[-1][2] + 0.9)
-        out.append((t0, t1, txt))
+        out.append((t0, t1, words))
     return out
 
 
@@ -183,7 +184,7 @@ class FX:
         return np.clip(a, 0, 1)
 
 
-def bloom(img):
+def bloom(img, strength=1.0):
     """Glow + blue anamorphic streak from bright areas (like the sun flare in the original)."""
     small = img.resize((OW // 4, OH // 4), Image.BILINEAR)
     s = np.asarray(small, np.float32) / 255
@@ -196,7 +197,7 @@ def bloom(img):
     ker = np.ones(k, np.float32) / k * 6
     streak = np.apply_along_axis(lambda r: np.convolve(r, ker, "same"), 1, streak_src.mean(2))
     streak = streak[..., None] * np.array([0.45, 0.6, 1.0], np.float32)
-    add = glow * 0.9 + streak * 0.9
+    add = (glow * 0.9 + streak * 0.9) * strength
     add = np.asarray(Image.fromarray((np.clip(add, 0, 1) * 255).astype(np.uint8)).resize((OW, OH), Image.BILINEAR),
                      np.float32) / 255
     return add
@@ -260,27 +261,61 @@ def text_layer(text, style):
     return a, np.array(color, np.float32)
 
 
-def sub_layer(text):
-    f = font("Oswald-500", 58)
-    im = Image.new("RGBA", (OW, 140), (0, 0, 0, 0))
+def sub_layer(words, active):
+    """Word-by-word subtitle: spoken word gold, the rest white, black outline + soft shadow."""
+    f = font("Oswald-600", 74)
+    im = Image.new("RGBA", (OW, 170), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
-    tw = d.textlength(text, font=f)
+    sp = d.textlength(" ", font=f)
+    ws = [d.textlength(w, font=f) for w in words]
+    x = (OW - (sum(ws) + sp * (len(words) - 1))) / 2
+    y = 40
     sh = Image.new("RGBA", im.size, (0, 0, 0, 0))
-    ImageDraw.Draw(sh).text(((OW - tw) / 2 + 2, 30 + 3), text, font=f, fill=(0, 0, 0, 190))
-    sh = sh.filter(ImageFilter.GaussianBlur(3))
+    sd = ImageDraw.Draw(sh)
+    xx = x
+    for w, wd in zip(words, ws):
+        sd.text((xx + 3, y + 5), w, font=f, fill=(0, 0, 0, 200), stroke_width=6, stroke_fill=(0, 0, 0, 200))
+        xx += wd + sp
+    sh = sh.filter(ImageFilter.GaussianBlur(5))
     im = Image.alpha_composite(im, sh)
-    ImageDraw.Draw(im).text(((OW - tw) / 2, 30), text, font=f, fill=(*GOLD, 255))
-    a = np.asarray(im, np.float32) / 255
-    return a
+    d = ImageDraw.Draw(im)
+    xx = x
+    for i, (w, wd) in enumerate(zip(words, ws)):
+        col = (*GOLD, 255) if i == active else (245, 245, 240, 255)
+        d.text((xx, y), w, font=f, fill=col, stroke_width=4, stroke_fill=(0, 0, 0, 255))
+        xx += wd + sp
+    return np.asarray(im, np.float32) / 255
 
 
-def photo_frame(cache, spec, t):
+def hook_layer(text):
+    """TikTok-style hook line at the top; words in *stars* are gold."""
+    f = font("Montserrat-900", 78)
+    im = Image.new("RGBA", (OW, 200), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    parts = text.split()
+    sp = d.textlength(" ", font=f)
+    ws = [d.textlength(w.strip("*"), font=f) for w in parts]
+    x = (OW - (sum(ws) + sp * (len(parts) - 1))) / 2
+    for w, wd in zip(parts, ws):
+        col = (*GOLD, 255) if w.startswith("*") else (255, 255, 255, 255)
+        d.text((x, 50), w.strip("*"), font=f, fill=col, stroke_width=7, stroke_fill=(0, 0, 0, 255))
+        x += wd + sp
+    return np.asarray(im, np.float32) / 255
+
+
+def paste(a, L, y0, alpha=1.0):
+    region = a[y0:y0 + L.shape[0]]
+    al = L[..., 3:4] * alpha
+    a[y0:y0 + L.shape[0]] = region * (1 - al) + L[..., :3] * al
+
+
+def photo_frame(cache, spec, t, zx=1.0, ox=0.0, oy=0.0):
     path = os.path.join(ROOT, "assets", spec["photo"])
     if path not in cache:
         im = Image.open(path).convert("RGB")
         cache[path] = im
     im = cache[path]
-    z = spec["zoom"][0] + (spec["zoom"][1] - spec["zoom"][0]) * t
+    z = (spec["zoom"][0] + (spec["zoom"][1] - spec["zoom"][0]) * t) * zx
     px = spec["pan"][0] + (spec["pan"][2] - spec["pan"][0]) * t
     py = spec["pan"][1] + (spec["pan"][3] - spec["pan"][1]) * t
     iw, ih = im.size
@@ -289,12 +324,12 @@ def photo_frame(cache, spec, t):
     if th > ih / z:
         th = ih / z
         tw = th * OW / OH
-    cx, cy = iw / 2 + px * iw, ih / 2 + py * ih
+    cx, cy = iw / 2 + px * iw + ox * tw, ih / 2 + py * ih + oy * th
     box = (cx - tw / 2, cy - th / 2, cx + tw / 2, cy + th / 2)
     return im.transform((OW, OH), Image.EXTENT, box, Image.BICUBIC)
 
 
-def blender_frame(d, k, n):
+def blender_frame(d, k, n, z=1.0, ox=0.0, oy=0.0):
     """Blender rendered every 2nd frame (1,3,5,...); blend in-betweens."""
     def load(i):
         i = max(1, min(i, n if n % 2 else n - 1))
@@ -307,7 +342,10 @@ def blender_frame(d, k, n):
         im = load(fr if fr % 2 else fr - 1)
     else:
         im = Image.blend(load(fr - 1), load(fr + 1), 0.5)
-    return im.resize((OW, OH), Image.BICUBIC)
+    iw, ih = im.size
+    tw, th = iw / z, ih / z
+    cx, cy = iw / 2 + ox * tw, ih / 2 + oy * th
+    return im.transform((OW, OH), Image.EXTENT, (cx - tw / 2, cy - th / 2, cx + tw / 2, cy + th / 2), Image.BICUBIC)
 
 
 def composite(story, shots, total, work, out_video, audio):
@@ -317,6 +355,9 @@ def composite(story, shots, total, work, out_video, audio):
     layers = {}
     subs = sub_chunks([l for s in shots for l in s["lines"]])
     sub_cache = {}
+    hook = hook_layer(story.HOOK) if getattr(story, "HOOK", None) else None
+    hook_t = getattr(story, "HOOK_T", 3.0)
+    bloom_k = getattr(story, "BLOOM", 1.0)
     ff = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{OW}x{OH}",
                            "-r", str(FPS), "-i", "-", "-i", audio, "-c:v", "libx264", "-preset", "slow", "-crf", "24",
                            "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-shortest", "-movflags", "+faststart",
@@ -326,16 +367,31 @@ def composite(story, shots, total, work, out_video, audio):
         d = os.path.join(work, f"shot_{s['k']:02d}")
         kwf = int(round((s["kw_t"] or 0) * FPS)) if sh.get("kw") else None
         if sh.get("kw") and s["k"] not in layers:
-            layers[s["k"]] = text_layer(sh["kw"][0], sh["kw"][1])
+            mk, cl = text_layer(sh["kw"][0], sh["kw"][1])
+            shadow = np.asarray(Image.fromarray((mk * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(22)),
+                                np.float32) / 255
+            layers[s["k"]] = (mk, cl, np.clip(shadow * 1.8, 0, 1)[..., None])
         for k in range(s["n"]):
             g = s["f0"] + k
             t = g / FPS
+            style = sh["kw"][1] if sh.get("kw") else None
+            age = g - kwf if kwf is not None else -99
+            # camera energy: slow digital push-in, punch on cut + keyword, shake on big words
+            z = 1.0 + 0.05 * k / max(1, s["n"] - 1)
+            if s["k"] > 0 and k < 5:
+                z += 0.07 * (1 - k / 5) ** 2
+            ox = oy = 0.0
+            if age >= 0:
+                z += (0.13 if style == "serif" else 0.08) * math.exp(-age / 2.5)
+                if style in ("serif", "knock") and age < 12:
+                    amp = (0.012 if style == "serif" else 0.006) * (1 - age / 12)
+                    ox, oy = rng.uniform(-amp, amp), rng.uniform(-amp, amp)
             if sh.get("photo"):
-                im = photo_frame(photos, sh["photo"], k / max(1, s["n"] - 1))
+                im = photo_frame(photos, sh["photo"], k / max(1, s["n"] - 1), z, ox, oy)
                 add = None
             else:
-                im = blender_frame(d, k, s["n"])
-                add = bloom(im)
+                im = blender_frame(d, k, s["n"], z, ox, oy)
+                add = bloom(im, bloom_k)
             a = np.asarray(im, np.float32) / 255
             if add is not None:
                 a = np.clip(a + add, 0, 1)
@@ -343,10 +399,9 @@ def composite(story, shots, total, work, out_video, audio):
                 a = a * 0.82
             # keyword
             if kwf is not None and g >= kwf - 1:
-                mask, col = layers[s["k"]]
-                age = g - kwf
-                style = sh["kw"][1]
+                mask, col, shadow = layers[s["k"]]
                 fade = min(1.0, (age + 2) / 5)
+                a = a * (1 - shadow * 0.6 * fade)
                 if style == "knock":
                     fill = np.clip(a * 2.2 + 0.18, 0, 1)
                     a = a * (1 - 0.25 * fade)
@@ -357,20 +412,26 @@ def composite(story, shots, total, work, out_video, audio):
                     a = a * (1 - m) + col * m
                 if age < 5 or (age % 37 == 0 and age > 0):
                     a = glitch(a, rng, 1.0 if age < 5 else 0.5)
+                if style == "serif" and 0 <= age < 4:
+                    a = a + (1 - a) * (0.65, 0.35, 0.15, 0.05)[age]
             # cut glitch
             if k < 3 and s["k"] > 0:
                 a = glitch(a, rng, 0.9 - k * 0.25)
             a = fx.grade(a, g)
-            # subtitles
-            for (t0, t1, txt) in subs:
+            # hook line on top during the first seconds
+            if hook is not None and t < hook_t:
+                paste(a, hook, 40, min(1.0, (hook_t - t) / 0.3))
+            # word-by-word subtitles
+            for (t0, t1, words) in subs:
                 if t0 <= t < t1:
-                    if txt not in sub_cache:
-                        sub_cache[txt] = sub_layer(txt)
-                    L = sub_cache[txt]
-                    y0 = 940
-                    region = a[y0:y0 + L.shape[0]]
-                    al = L[..., 3:4]
-                    a[y0:y0 + L.shape[0]] = region * (1 - al) + L[..., :3] * al
+                    act = 0
+                    for i, (w, ws, we) in enumerate(words):
+                        if t >= ws - 0.04:
+                            act = i
+                    key = (id(words), act)
+                    if key not in sub_cache:
+                        sub_cache[key] = sub_layer([w for w, _, _ in words], act)
+                    paste(a, sub_cache[key], 880)
                     break
             ff.stdin.write((a * 255).astype(np.uint8).tobytes())
         print(f"  composited shot {s['k']:02d}", flush=True)
@@ -447,6 +508,16 @@ def sfx(kind, rng):
         x = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-tt(d) * 1.6)
         x += lowpass(rng.normal(0, 1, len(x)), 300) * np.exp(-tt(d) * 6) * 0.6
         return x
+    if kind == "hit":
+        d = 0.6
+        f = 95 * np.exp(-tt(d) * 9) + 42
+        x = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-tt(d) * 7)
+        x += bandpass(rng.normal(0, 1, len(x)), 1500, 7000) * np.exp(-tt(d) * 60) * 0.5
+        return x
+    if kind == "swell":
+        d = 0.9
+        x = bandpass(rng.normal(0, 1, int(d * SR)), 300, 4000) * (tt(d) / d) ** 3
+        return x * 0.7
     if kind == "riser":
         d = 2.4
         x = rng.normal(0, 1, int(d * SR))
@@ -476,7 +547,9 @@ def mix(voice_mp3, shots, total, out_wav, with_music=False):
             add(sfx("glitch", rng), s["t0"], 0.35)
         if s["sh"].get("kw"):
             add(sfx("glitch", rng), s["kw_t"], 0.6)
+            add(sfx("hit", rng), s["kw_t"], 0.55)
             if s["sh"]["kw"][1] == "serif":
+                add(sfx("swell", rng), s["kw_t"] - 0.9, 0.8)
                 add(sfx("boom", rng), s["kw_t"], 1.0)
     add(sfx("riser", rng), shots[-1]["t0"] - 2.3, 0.7)
     # Musik legt der Nutzer selbst drunter -> standardmäßig aus (story.MUSIC = True schaltet sie ein)
