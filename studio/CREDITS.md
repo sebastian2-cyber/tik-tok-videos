@@ -1,0 +1,3 @@
+- Planeten-/Sterntexturen: Solar System Scope, https://www.solarsystemscope.com/textures/ (CC BY 4.0)
+- Fotos: NASA/JPL-Caltech (gemeinfrei): PIA26147 (DSN Madrid), PIA26344 (Perseverance-Selfie), PIA26368 („Leopard Spots“)
+- Schriften: Montserrat, Cabin, Oswald, Poppins, Playfair Display (SIL Open Font License)
