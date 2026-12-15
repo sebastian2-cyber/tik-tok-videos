@@ -398,6 +398,8 @@ def composite(story, shots, total, work, out_video, audio):
                 a = np.clip(a + add, 0, 1)
             if sh.get("photo"):
                 a = a * 0.82
+            if sh.get("blackout") and age >= 0:
+                a = a * 0.03
             # keyword
             if kwf is not None and g >= kwf - 1:
                 mask, col, shadow = layers[s["k"]]
@@ -413,7 +415,7 @@ def composite(story, shots, total, work, out_video, audio):
                     a = a * (1 - m) + col * m
                 if age < 5 or (age % 37 == 0 and age > 0):
                     a = glitch(a, rng, 1.0 if age < 5 else 0.5)
-                if style == "serif" and 0 <= age < 4:
+                if style == "serif" and 0 <= age < 4 and not sh.get("blackout"):
                     a = a + (1 - a) * (0.65, 0.35, 0.15, 0.05)[age]
             # cut glitch
             if k < 3 and s["k"] > 0:
