@@ -275,11 +275,11 @@ PHOTO = lambda path, z0=1.0, z1=1.12, pan=(0, 0, 0.02, -0.01): dict(photo=path, 
 
 SHOTS = [
     dict(lines=["Wenn die Sonne jetzt verschwinden würde,", "würdest du es acht Minuten lang nicht merken."],
-         kw=("8 MINUTEN", "serif", "acht"), photo=PHOTO("nasa/iss059e027932.jpg", 1.25, 1.45, (0.0, 0.0, 0.03, 0.0))),
+         kw=("8 MINUTEN", "serif", "acht"), photo=PHOTO("nasa/iss040e080833.jpg", 1.0, 1.16, (0.0, 0.0, 0.0, 0.03))),
     dict(lines=["So lange braucht ihr Licht bis zu uns."], kw=("8:20", "hud", "Licht"), scene=s_sun_small),
     dict(lines=["Du würdest einfach weitermachen.", "Lachen. Scrollen. Schlafen."], kw=("Scrollen", "glitch", "Scrollen"),
          photo=PHOTO("nasa/iss070e062746.jpg", 1.0, 1.15, (0.0, 0.0, 0.03, 0.02))),
-    dict(lines=["Und dann, ohne Warnung:"], photo=PHOTO("nasa/iss040e080833.jpg", 1.0, 1.1, (0.0, 0.0, 0.0, 0.02))),
+    dict(lines=["Und dann, ohne Warnung:"], photo=PHOTO("nasa/iss059e027932.jpg", 1.0, 1.06, (-0.02, 0.0, -0.04, 0.0))),
     dict(lines=["Schwarz."], kw=("SCHWARZ.", "serif", "Schwarz"), blackout=True, scene=s_earth_dark),
     dict(lines=["Ein paar Sekunden später wird auch der Mond dunkel."], kw=("Mond", "knock", "Mond"), scene=s_moon_off),
     dict(lines=["Im selben Moment verschwindet auch ihre Schwerkraft."], kw=("Schwerkraft", "glitch", "Schwerkraft"),
