@@ -327,6 +327,35 @@ class G:
         base = self._ov.crop((X, Y, X + im.width, Y + im.height))
         self._ov.paste(Image.fromarray(np.maximum(np.asarray(base), np.asarray(im))), (X, Y))
 
+    def poly(self, pts, v=0.75, width=1.6):
+        """Polylinie (1x-Koordinaten)."""
+        if len(pts) < 2 or v <= 0.01:
+            return
+        self.d.line([(x * 2, y * 2) for x, y in pts], fill=int(255 * clamp(v)), width=max(1, int(width * 2)),
+                    joint="curve")
+
+    def rrect(self, x0, y0, x1, y1, r=24, v=0.6, width=1.6):
+        if v <= 0.01:
+            return
+        self.d.rounded_rectangle((x0 * 2, y0 * 2, x1 * 2, y1 * 2), radius=r * 2, outline=int(255 * clamp(v)),
+                                 width=max(1, int(width * 2)))
+
+    def pic(self, name, x0, y0, w, h, gain=1.0, sat=0.15, z=1.0, frame=0.55):
+        """Foto in ein Rechteck (Cover-Fit), mit dünnem Rahmen – für Filmstreifen."""
+        if gain <= 0.003 or x0 > W or x0 + w < 0:
+            return
+        src = graded(name, 640, sat)
+        sh, sw = src.shape[:2]
+        im = Image.fromarray((np.clip(src, 0, 1) * 255).astype(np.uint8))
+        sc = max(w / sw, h / sh) * z
+        cw, ch = w / sc, h / sc
+        box = ((sw - cw) / 2, (sh - ch) / 2, (sw + cw) / 2, (sh + ch) / 2)
+        tile = im.resize((max(1, int(w)), max(1, int(h))), Image.BILINEAR, box=box)
+        arr = np.asarray(tile).astype(np.float32) / 255 * gain
+        self._add(x0, y0, arr)
+        if frame:
+            self.rrect(x0, y0, x0 + w, y0 + h, 6, frame * min(1.0, gain * 1.5), 1.4)
+
     def finish(self):
         if self._ov is not None:
             ov = self._ov.reduce(2).filter(ImageFilter.GaussianBlur(0.45))

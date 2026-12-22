@@ -202,6 +202,15 @@ def frame_bytes(i):
 
 
 # ------------------------------------------------------------------ audio
+def monitor_sfx(kind):
+    """Herzmonitor: kurzer Piep oder langer Nulllinien-Ton."""
+    d = 0.11 if kind == "beep" else 3.2
+    t = np.arange(int(d * SR)) / SR
+    x = np.sin(2 * np.pi * 1000 * t) * 0.8 + np.sin(2 * np.pi * 2000 * t) * 0.12
+    env = np.minimum(1, t / 0.004) * np.minimum(1, (d - t) / (0.02 if kind == "beep" else 0.9))
+    return x * env
+
+
 def mix(voice_mp3, shots, total, out_wav, story):
     rng = np.random.default_rng(5)
     v = np.frombuffer(subprocess.run(["ffmpeg", "-v", "error", "-i", voice_mp3, "-ac", "1", "-ar", str(SR), "-f", "s16le",
@@ -228,6 +237,10 @@ def mix(voice_mp3, shots, total, out_wav, story):
             if t_on > 1.0:
                 add(MD.lowpass(MD.sfx("swell", rng), 2500), t_on - 0.9, 0.35)
     add(MD.lowpass(MD.sfx("riser", rng), 3000), shots[-1]["t0"] - 2.3, 0.4)
+    # story-eigene Effekte, z. B. Herzmonitor-Piepen
+    if hasattr(story, "sfx_events"):
+        for kind, at, g in story.sfx_events([S(s) for s in shots]):
+            add(monitor_sfx(kind), at, g)
     out = voice / (np.abs(voice).max() + 1e-9) * 0.9 + fx * 0.3
     out /= max(1.0, np.abs(out).max() / 0.95)
     with wave.open(out_wav, "wb") as w:
