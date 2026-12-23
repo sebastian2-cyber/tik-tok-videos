@@ -373,7 +373,7 @@ i0 = lambda v: f"{v:.0f} %"
 SHOTS = [
     dict(lines=["Was, wenn der Dino-Asteroid uns verfehlt hätte?"], vis=s0, title_out=0.3,
          title=[("Dino", 190, 130, 230, "Dino"), ("Asteroid", 250, 190, 420, "Dino", dict(fade=0.5)), ]),
-    dict(lines=["Vor 66 Millionen Jahren trifft ein Felsbrocken die Erde."], vis=s1, title_out=0.2,
+    dict(lines=["Vor 66 Millionen Jahren trifft ein riesiger Stein die Erde."], vis=s1, title_out=0.2,
          title=[("66", 330, 110, 270, "66"), ("Millionen", 150, 130, 500, "Millionen"), ("Jahre", 150, 190, 650, "Jahren")]),
     dict(lines=["So groß wie eine ganze Stadt. Zwanzigmal schneller als eine Gewehrkugel."], vis=s2,
          title=[("20 ×", 330, 150, 290, "Zwanzigmal"), ("schneller", 150, 190, 510, "schneller")]),
