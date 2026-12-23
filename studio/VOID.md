@@ -1,4 +1,42 @@
-# VOID-Stil (Standard ab Video 5)
+# VOID WIDE (NEUER Standard, 16:9)
+
+Vorlage: die vier bekanntesten Videos von @logan.void (Dino-Asteroid, Saturn, „What if we are the aliens?“, Neptun).
+Vorlage zum Kopieren: `videos/saturn/story.py` (Geräusch-Hook) und `videos/aliens/story.py` („Was, wenn …“-Hook).
+
+## Warum seine Videos laufen (gemessen)
+- **Hook in 1,2–2,2 s**: „What if …“ oder „This is X.“ Danach ein Rätsel, das erst später aufgelöst wird
+  (bei den Planeten ≈6 s echtes, unheimliches Geräusch ohne Erklärung → man MUSS bleiben).
+- **Alle 5–8 s eine neue unglaubliche Tatsache**, dazu große Zahlen und eine Wende („But here’s the strange part“).
+- **„Niemand weiß, warum“** + Schluss, der auf den Zuschauer zeigt („wir“, „du“) oder offen endet → Kommentare.
+- 73–88 s, ruhige Stimme (142–156 Wörter/min), **17–22 Bildwechsel**, im Mittel alle 3–4 s, immer weich überblendet.
+- Querformat 16:9. Bilder hell genug: 18–28 % des Bildes sind richtig hell (unsere alten Videos: 2–4 % → zu dunkel!).
+
+## Look
+- 1920x1080, 30 fps. Grauer Dunst statt reinem Schwarz, Staub, VHS-Streifen, Vignette.
+- **Titel**: Montserrat Light, riesig, versetzte Größen, Wort für Wort mit der Stimme, Schlagschatten,
+  ragen in die nächste Szene, gern HINTER Objekten (`c.title()` an der gewünschten Ebene aufrufen).
+- **Untertitel**: klein, Roboto Condensed, klein geschrieben, unten mittig.
+
+## Regeln
+- Eigene Texte, eigene Grafik, freie Bilder. Nie sein Material oder eine Wort-für-Wort-Übersetzung
+  (TikTok bremst „nicht original“, und es ist sein Werk).
+- Jede Zahl vor dem Rendern per Websuche prüfen; Hypothesen als Frage erzählen.
+- Echte Töne sind der beste Hook (`assets/sound/`: Cassini-Radio, Voyager-2-Staubeinschläge).
+
+## Bauen
+1. `cd studio && python3 void/wide.py <slug> --voice` (Stimme + Zeitplan)
+2. `python3 tests/hoeren.py small <slug>` (Aussprache) und `python3 tests/edges.py <slug>` (jede Szene an den Rändern)
+3. `python3 void/wide.py <slug> --still` → `cache/<slug>/stills.jpg`; einzelne Stellen: `--at 12.5,30`
+4. `python3 void/wide.py <slug>` im Hintergrund (≈10 min) → `videos/<slug>/<slug>.mp4` und `<slug>_handy.mp4` (< 50 MB)
+5. `python3 tests/abnahme.py <slug>` → Länge, Lautheit, Helligkeit, Stillstand, Kontaktbogen `cache/<slug>/abnahme.jpg`
+
+Bausteine: `void/wide.py` (Klasse `C`: photo, over, fog, glow, stars, line, poly, dots, label, title …) und
+`void/rt.py` (Raytracer: `planet` mit Ringen/Wolken/Atmosphäre, `rock` für Asteroiden).
+`S.w("wort")` sucht Teilwörter: „in“ trifft auch „einer“ → eindeutige Wörter nehmen.
+
+---
+
+# VOID hochkant (älter, 9:16)
 
 Vorlage: US-Account @logan.void ("Space should terrify you") + Analyse des eigenen 400k-Videos
 („Wusstest du, dass du theoretisch niemals sterben kannst?“).
