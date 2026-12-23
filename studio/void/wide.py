@@ -890,14 +890,31 @@ def main():
         return
     nf = int(total * FPS)
     out = os.path.join(ROOT, "videos", slug, f"{slug}.mp4")
+    patch = "--patch" in a      # --patch 72,76: nur diese Sekunden ersetzen (Länge und Ton unverändert)
+    if patch:
+        p0, p1 = [int(float(x) * FPS) for x in a[a.index("--patch") + 1].split(",")]
+        old = os.path.join(work, "master_alt.mp4")
+        os.replace(out, old)
     ff = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS),
                            "-i", "-", "-i", wav, "-c:v", "libx264", "-preset", "veryfast", "-crf", "15", "-pix_fmt", "yuv420p",
                            "-c:a", "aac", "-b:a", "192k", "-shortest", "-movflags", "+faststart", out], stdin=subprocess.PIPE)
     with Pool(procs, initializer=init, initargs=(slug,)) as pool:
-        for i, b in enumerate(pool.imap(frame_bytes, range(nf), chunksize=4)):
-            ff.stdin.write(b)
-            if i % 300 == 0:
-                print(f"  frame {i}/{nf}", flush=True)
+        if patch:       # nur frame p0..p1 neu, der Rest kommt aus dem alten Master
+            dec = subprocess.Popen(["ffmpeg", "-v", "error", "-i", old, "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], stdout=subprocess.PIPE)
+            neu = pool.imap(frame_bytes, range(p0, p1), chunksize=4)
+            for i in range(nf):
+                b = dec.stdout.read(W * H * 3)
+                if p0 <= i < p1:
+                    b = next(neu)
+                if len(b) < W * H * 3:
+                    raise SystemExit(f"alter Master endet bei frame {i}, erwartet {nf}")
+                ff.stdin.write(b)
+            dec.wait()
+        else:
+            for i, b in enumerate(pool.imap(frame_bytes, range(nf), chunksize=4)):
+                ff.stdin.write(b)
+                if i % 300 == 0:
+                    print(f"  frame {i}/{nf}", flush=True)
     ff.stdin.close()
     if ff.wait():
         raise SystemExit("ffmpeg failed")

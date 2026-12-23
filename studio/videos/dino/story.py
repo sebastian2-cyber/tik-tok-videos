@@ -398,7 +398,7 @@ SHOTS = [
     dict(lines=["Ohne diesen einen Stein gäbe es uns wahrscheinlich nicht."], vis=s12,
          title=[("ein", 140, 400, 130, "einen"), ("Stein", 320, 960, 265, "Stein", dict(anchor="m"))]),
     dict(lines=["Und das Krasseste? Die Dinosaurier sind nie ganz verschwunden. Sie sitzen jeden Morgen vor deinem Fenster. Und singen."], vis=s13,
-         tail=2.6, title=[("nie", 230, 130, 300, "nie", dict(out=4.6)), ("verschwunden", 160, 130, 480, "ganz", dict(out=4.6))]),
+         tail=2.6, title=[("nie", 230, 130, 300, "nie", dict(out=5.9)), ("verschwunden", 160, 130, 480, "ganz", dict(out=5.9))]),
 ]
 SHOTS[5]["title"] = [("schlimmste Stelle", 180, 960, 760, "schlimmsten", dict(anchor="m"))]
 STILL = {0: (0.05, 0.5, 0.92), 1: (0.3, 0.55, 0.95), 2: (0.3, 0.85), 9: (0.25, 0.55, 0.95), 11: (0.15, 0.5, 0.95), 13: (0.3, 0.7, 0.92)}

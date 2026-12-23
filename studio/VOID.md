@@ -29,6 +29,7 @@ Vorlage zum Kopieren: `videos/saturn/story.py` (Geräusch-Hook) und `videos/alie
 3. `python3 void/wide.py <slug> --still` → `cache/<slug>/stills.jpg`; einzelne Stellen: `--at 12.5,30`
 4. `python3 void/wide.py <slug>` im Hintergrund (≈10 min) → `videos/<slug>/<slug>.mp4` und `<slug>_handy.mp4` (< 50 MB)
 5. `python3 tests/abnahme.py <slug>` → Länge, Lautheit, Helligkeit, Stillstand, Kontaktbogen `cache/<slug>/abnahme.jpg`
+6. Nur ein paar Sekunden ändern: `python3 void/wide.py <slug> --patch 72,76` (Länge und Ton müssen gleich bleiben)
 
 Bausteine: `void/wide.py` (Klasse `C`: photo, over, fog, glow, stars, line, poly, dots, label, title …) und
 `void/rt.py` (Raytracer: `planet` mit Ringen/Wolken/Atmosphäre, `rock` für Asteroiden).
