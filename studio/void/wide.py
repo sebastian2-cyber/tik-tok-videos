@@ -585,7 +585,7 @@ def sub_chunks(lines, lower):
             tgt = len(" ".join(x[0] for x in p)) / n
             cur, L = [], 0
             for x in p:
-                if cur and L + len(x[0]) / 2 > tgt and n > 1:
+                if cur and L + len(x[0]) / 2 > tgt and n > 1 and x[0] != "Loch":     # „Schwarzes Loch“ nie trennen
                     out.append(cur)
                     cur, L = [], 0
                     n -= 1

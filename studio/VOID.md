@@ -41,6 +41,13 @@ Bausteine: `void/wide.py` (Klasse `C`: photo, over, fog, glow, stars, line, poly
 
 ---
 
+## Schwarzes Loch (`void/loch.py`)
+Echte Lichtkrümmung (Schwarzschild), Beispiel: `videos/lochton/story.py` (`bh()`). `loch.karte(name, r=, hoehe=, fov=, roll=, ziel=)` rechnet die Lichtwege
+einmal (≈7 s, liegt dann in `cache/loch/`), `loch.bild(karte, t, sky=…)` malt pro Bild nur noch das Gas. Karten vor dem Render einmal vorrechnen.
+- Zeit `t` klein halten (0–15): das Gas wickelt sich sonst auf und bekommt Rillen wie eine Schallplatte.
+- `innen=` legt ein Bild (z. B. Webb-Galaxien) in den Schatten: „Universum im Loch“.
+- Ausschnitt verschieben über `ziel=(0, y, 0)`, nicht über die Bildposition, sonst sieht man die Bildkante.
+
 ## Musik (Standard, gilt für WIDE und hochkant)
 Nach dem Rendern, tauscht nur den Ton, Bild bleibt 1:1 (≈15 s pro Video):
 1. In `void/musik.py` bei `CUES` eine Zeile für den Slug anlegen: `start` (bei echtem Planeten-Sound am Anfang erst danach), `still` = 1–2 s Stille

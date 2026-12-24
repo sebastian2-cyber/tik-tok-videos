@@ -33,6 +33,7 @@ CUES = {
     "blackhole": dict(start=0, still=[("11", "12")], climax="17"),
     "voyager": dict(start=0, still=[("6:verstummt>", "8")], climax="16"),
     "filter": dict(start=0, still=[("4:Stille", "5")], climax="13"),
+    "lochton": dict(start="1:Filmsound>", still=[("8:niemand", "9")], climax="9"),
 }
 db = lambda x: 10 ** (x / 20)
 HANDY = (-2.5, -6.5)      # Musik gegen Stimme im Bereich ab 250 Hz (Handy-Lautsprecher): in Pausen / unter der Stimme
