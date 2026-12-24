@@ -48,6 +48,13 @@ einmal (≈7 s, liegt dann in `cache/loch/`), `loch.bild(karte, t, sky=…)` mal
 - `innen=` legt ein Bild (z. B. Webb-Galaxien) in den Schatten: „Universum im Loch“.
 - Ausschnitt verschieben über `ziel=(0, y, 0)`, nicht über die Bildposition, sonst sieht man die Bildkante.
 
+## Bausteine für Themen ohne Planeten
+- `void/extras.py`: `stoss`/`ring` (Druckwelle), `figur`/`staub` (Mensch als Schattenriss, zerfällt), `arme` (schwarze Tentakel), `schnee` (Schwebteilchen), `ringstich` (kreisende Stich-Ringe), `stempel`/`glyph` (Buchstaben im Raum), `text_breit` (Tippen mit Cursor).
+- `void/bibliothek.py`: endlose sechseckige Bibliothek als Raytracer (`bild`, `ort`), ein Buch kann leuchten, Figur als Schattenriss. ≈1 s pro Bild.
+- Bilder: `assets/dore` (Gustave Doré, gemeinfrei), `assets/meer` (NOAA Ocean Exploration + NASA, gemeinfrei). Nicht nehmen: Bilder von Ocean Exploration Trust/Nautilus und MBARI (nicht gemeinfrei).
+- Vorlagen: `videos/gott` (Zahlen, Regler, Stich), `videos/bloop` (echter Ton, Fotos), `videos/babel` (Text, 3D-Raum).
+- Zeit in Szenen kann beim Überblenden negativ sein: nie `t ** 1.5` ohne `max(0, …)`. `tests/edges.py` findet das, nach JEDER Änderung laufen lassen. `tests/titel.py` meldet zu kurze Titel.
+
 ## Musik (Standard, gilt für WIDE und hochkant)
 Nach dem Rendern, tauscht nur den Ton, Bild bleibt 1:1 (≈15 s pro Video):
 1. In `void/musik.py` bei `CUES` eine Zeile für den Slug anlegen: `start` (bei echtem Planeten-Sound am Anfang erst danach), `still` = 1–2 s Stille

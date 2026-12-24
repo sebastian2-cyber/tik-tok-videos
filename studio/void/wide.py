@@ -62,7 +62,7 @@ def asset(name, maxw=None):
     """uint8-RGB aus assets/{nasa,tex,buch}."""
     k = (name, maxw)
     if k not in _img:
-        for d in ("nasa", "tex", "buch"):
+        for d in ("nasa", "tex", "buch", "meer", "dore"):
             for e in ("", ".jpg", ".png"):
                 p = os.path.join(ROOT, "assets", d, name + e)
                 if os.path.isfile(p):
