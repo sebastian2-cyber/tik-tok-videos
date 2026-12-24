@@ -271,7 +271,7 @@ def s7(c, u, t, S):
         dx, dy = -44, 58
         c.line(x0 + dx, y0 + dy, x1 + dx, y1 + dy, 0.95 * k, 4, k, glow=0.6)
         c.line(x0 + dx - 18, y0 + dy + 22, x0 + dx + 18, y0 + dy - 22, 0.95 * k, 4)
-        c.label("6 m", lerp(x0, x1, 0.45) + dx - 90, lerp(y0, y1, 0.45) + dy + 40, 92, k, "mm", "Montserrat-300")
+        c.label("6 m", 480, 560, 190, k, "mm", "Montserrat-300")
 
 
 def s8(c, u, t, S):
@@ -408,20 +408,20 @@ def audio(fx, vo, S, total, add, SR):
     a = sosfiltfilt(butter(2, 45, "high", fs=SR, output="sos"), a).astype(np.float32)
     a /= np.abs(a).max()
 
-    def stueck(b, vor=0.10, nach=0.62):
+    def stueck(b, vor=0.10, nach=0.62, satt=1.8):
         x = a[int((b - vor) * SR):int((b + nach) * SR)].copy()
         n = int(0.05 * SR)
         x[:n] *= np.linspace(0, 1, n)
         x[-6 * n:] *= np.linspace(1, 0, 6 * n)
-        x = np.tanh(x / np.abs(x).max() * 1.8)              # Obertöne, damit es auch das Handy abspielt
+        x = np.tanh(x / np.abs(x).max() * satt)              # Obertöne, damit es auch das Handy abspielt
         return x.astype(np.float32)
-    x1, x2 = stueck(B1), stueck(B2)
+    x1, x2 = stueck(B1), stueck(B2, satt=4.5)       # der zweite ist in der Aufnahme leiser
 
     def bloop(x, t, g):
         add(fx, x, t - 0.10, 0.86 * g)
         add(fx, nass(x, SR), t - 0.10, 0.42 * g)
     k = knalle(S[0])
-    bloop(x2, k[0], 0.95)
+    bloop(x2, k[0], 1.15)
     bloop(x1, k[1], 1.0)
     bloop(x2, k[2], 0.95)
     bloop(x1, S[4].t0 + S[4].end("Bl") + 0.15, 1.0)
