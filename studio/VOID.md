@@ -12,7 +12,11 @@ Vorlage zum Kopieren: `videos/saturn/story.py` (Geräusch-Hook) und `videos/alie
 - Querformat 16:9. Bilder hell genug: 18–28 % des Bildes sind richtig hell (unsere alten Videos: 2–4 % → zu dunkel!).
 
 ## Look
-- 1920x1080, 30 fps. Grauer Dunst statt reinem Schwarz, Staub, VHS-Streifen, Vignette.
+- 1920x1080, 30 fps. Staub, VHS-Streifen, Korn.
+- **DÜSTER (Nutzer: „Bilder zu hell, nicht mysteriös“, gilt immer):** kleines Motiv im Lichtkegel, Rest fällt ins Schwarze, kalte Tiefen, wenig Farbe,
+  ziehender Nebel, Szenen tauchen aus dem Dunkel auf. Macht `void/duester.py` automatisch pro Szene (Bildmittel ≤ 25/255; Vorbild 27–50, unsere alten hellen Fassungen 64–68).
+  Nachleuchten, wenn etwas absäuft: `SHOTS[k]["licht"] = dict(x=, y=, r=, rand=, kon=, ziel=, e=, sat=)`. Prüfen: `python3 tests/hell.py <video>`.
+  Bildfüllend helle Fotos meiden, lieber freigestellte Motive im Schwarzen. Fertige ältere Videos: `void/nachdunkeln.py <ein> <aus>`.
 - **Titel**: Montserrat Light, riesig, versetzte Größen, Wort für Wort mit der Stimme, Schlagschatten,
   ragen in die nächste Szene, gern HINTER Objekten (`c.title()` an der gewünschten Ebene aufrufen).
 - **Untertitel**: klein, Roboto Condensed, klein geschrieben, unten mittig.
@@ -42,10 +46,13 @@ Nach dem Rendern, tauscht nur den Ton, Bild bleibt 1:1 (≈15 s pro Video):
 1. In `void/musik.py` bei `CUES` eine Zeile für den Slug anlegen: `start` (bei echtem Planeten-Sound am Anfang erst danach), `still` = 1–2 s Stille
    an der krassesten Stelle („nichts“, „Herzstillstand“), `climax` = Szene des Wendepunkts (Drums setzen ein), sonst läuft sie bis zum Schluss aus.
 2. `python3 void/musik.py <slug> videos/<slug>/<slug>_handy.mp4 cache/musik/out/<Name>_Musik.mp4`
-3. Prüfen: `python3 tests/musikbild.py cache/musik/bild.png <slug>` (Pegel + Spektrum: Stopps leer? keine senkrechten Striche = Knackser?),
+3. **Hörbar am Handy?** `python3 tests/handyton.py <slug>`: Musik ab 250 Hz (nur das spielt ein Handy ab) unter der Stimme 10–11 dB, in Pausen ≈3 dB leiser als Dean.
+   18 dB waren dem Nutzer „fast gar nicht“ hörbar. Regler: `HANDY`/`BASS` in `void/musik.py`.
+4. Prüfen: `python3 tests/musikbild.py cache/musik/bild.png <slug>` (Pegel + Spektrum: Stopps leer? keine senkrechten Striche = Knackser?),
    `python3 tests/baender.py <slug>` (Klangfarbe gegen das Vorbild), `python3 tests/verstehen.py <slug>` (Stimme mit Musik so gut verständlich wie ohne?).
 Düster-Effekt (Nutzerwunsch „mysteriös wie beim Typen, dunkel“): Track 11 % langsamer und 2 Halbtöne tiefer, Schicht eine Oktave darunter,
-Bandleiern, Höhen weg, großer dunkler Hall, Sub-Dröhnen auf dem Grundton, ferner Wind, tiefe Einschläge an Einsatz und Wendepunkt.
+Bandleiern, Höhen gedämpft, großer dunkler Hall, Sub-Dröhnen auf dem Grundton, ferner Wind, tiefe Einschläge an Einsatz und Wendepunkt,
+Sättigung (Bass bekommt Obertöne fürs Handy) und eine Geister-Schicht (reibende Halbtöne, ferne fallende Rufe). Nicht zu dumpf filtern: reiner Bass ist am Handy unhörbar.
 
 # VOID hochkant (älter, 9:16)
 

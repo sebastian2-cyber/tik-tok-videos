@@ -7,13 +7,14 @@ cache/<slug>/plan16.json|plan.json (Wort-Zeiten) und mix16.wav|mix_n.wav (fertig
 Aufbau der Musik (Original 90 BPM, alle 5,333 s ein Akkord): Akkorde 0–7 ruhig, 8–10 mit Drums, 8 klingt wie 0.
 Düster-Effekt (Vorbild gemessen: Schwerpunkt ≈150 Hz, halbe Energie unter 60 Hz, über 1 kHz fast nichts):
 langsamer + tiefer, Oktave darunter, Bandleiern, dumpf, großer dunkler Hall, Sub-Dröhnen, ferne Einschläge.
-Pegel (Messung an @logan.void als Vorbild): Ziel in Sprechpausen 6 dB, im Stimmbereich 14,5 dB leiser als die Stimme; am Handy-Lautsprecher bleiben davon ≈18 dB Abstand.
+Pegel: Nutzer fand −18 dB (am Handy gemessen) viel zu leise. Darum wird ab 250 Hz (= was ein Handy abspielt) getrennt eingepegelt, siehe HANDY/BASS.
+Lauter als @logan.void (Pausen am Handy 9–12 dB unter der Stimme). Nachmessen: tests/handyton.py.
 
 Zeitangaben in CUES: Zahl = Sekunden | "5" = Beginn Szene 5 | "5:wort" = Wortanfang | "5:wort>" = Wortende
   start  Einsatz der Musik          climax  Einsatz der Drums (≈21 s lang)
   still  [(von, bis)] Musik reißt ab, neuer Akkord bei "bis"     ende  (ab, bis) Ausblenden
 """
-import sys, os, json, wave, subprocess, re
+import sys, os, json, wave, subprocess, re, math
 import numpy as np
 from scipy.signal import butter, sosfiltfilt, fftconvolve, resample_poly
 
@@ -34,6 +35,8 @@ CUES = {
     "filter": dict(start=0, still=[("4:Stille", "5")], climax="13"),
 }
 db = lambda x: 10 ** (x / 20)
+HANDY = (-2.5, -6.5)      # Musik gegen Stimme im Bereich ab 250 Hz (Handy-Lautsprecher): in Pausen / unter der Stimme
+BASS = (-4.0, -6.5)        # dasselbe für den Bass darunter
 GRUND = 220 * TEMPO / 4      # Grundton des Tracks (A), mit verlangsamt, zwei Oktaven tiefer ≈49 Hz
 
 
@@ -170,10 +173,35 @@ def abschnitt(Y, M, a, b, climax=None):
 
 def dumpf(Z, T, cl):
     """Höhen weg: vor dem Höhepunkt sehr dumpf, mit den Drums etwas offener"""
-    a = tief(Z, 900)
-    b = tief(Z, 2000)
-    k = np.interp(T, [cl - 4, cl, cl + 6], [0.30, 0.55, 0.70]).astype(np.float32)[:, None]
-    return a * (1 - k) + b * k
+    a = tief(Z, 1500)
+    b = tief(Z, 4200)
+    k = np.interp(T, [cl - 4, cl, cl + 6], [0.35, 0.75, 0.85]).astype(np.float32)[:, None]
+    q = sosfiltfilt(butter(2, [80, 420], "band", fs=SR, output="sos"), Z, axis=0)
+    q /= np.sqrt((q ** 2).mean()) + 1e-9
+    q = np.tanh(q * 1.6 + 0.35) - math.tanh(0.35)          # Röhren-Sättigung: Obertöne vom Bass, damit er am Handy hörbar wird
+    q = sosfiltfilt(butter(2, [260, 2200], "band", fs=SR, output="sos"), q, axis=0)
+    return (a * (1 - k) + b * k + q * 0.42 * np.sqrt((Z ** 2).mean())).astype(np.float32)
+
+
+def geister(n, t0, cl, rng):
+    """unheimliche Schicht, die auch ein Handy abspielt: reibende Halbtöne (G/As), die langsam an- und abschwellen, und ferne, fallende Rufe"""
+    t = np.arange(n) / SR
+    y = np.zeros((n, 2))
+    for c in (0, 1):
+        for f, v, l in ((GRUND * 8, 1.0, 0.045), (GRUND * 8 * 1.0595, 0.55, 0.071), (GRUND * 12, 0.45, 0.058), (GRUND * 16.1, 0.22, 0.083)):
+            ph = rng.uniform(0, 6)
+            y[:, c] += v * np.sin(2 * np.pi * f * t + 1.8 * np.sin(2 * np.pi * 0.19 * t + ph) + ph) * np.clip(np.sin(2 * np.pi * l * t + rng.uniform(0, 6)), 0, 1) ** 1.5
+    q, j = t0 + 4.2, 0
+    while q < n / SR - 5:
+        d = 2.8
+        u = np.arange(int(d * SR)) / SR
+        f = GRUND * (16 if j % 2 else 12) * 2 ** (-(5 if j % 3 else 8) / 12 * (u / d) ** 1.6) * (1 + 0.006 * np.sin(2 * np.pi * 4.3 * u) * u / d)
+        x = np.sin(2 * np.pi * np.cumsum(f) / SR + 0.9 * np.sin(2 * np.pi * np.cumsum(f * 2.01) / SR)) * np.sin(np.pi * u / d) ** 2
+        pan = 0.25 + 0.5 * (j % 2)
+        lege(y, np.stack([x * (1 - pan), x * pan], 1) * 2.6, q)
+        q += 2 * AK - (1.7 if j % 2 else 0)
+        j += 1
+    return dunkelhall(tief(y.astype(np.float32), 2600), 0.35, 0.95)
 
 
 def musik(M, total, P, c):
@@ -192,13 +220,15 @@ def musik(M, total, P, c):
     rueck = tief(M, 900)[int((8 * AK + OFF + 0.15) * SR):int((8 * AK + OFF + 1.75) * SR)][::-1] * np.linspace(0, 1, int(1.6 * SR))[:int(1.6 * SR), None] ** 2.2
     rng = np.random.default_rng(3)
     dr, bum = droehn(n, t0, rng), einschlag()
+    gs = geister(n, t0, cl, rng)
+    gs /= np.sqrt((gs ** 2).mean()) + 1e-9
     for a, b in zip(gr, en):
         Z = np.zeros_like(Y)
         abschnitt(Z, M, a, b, cl if a < cl < b else None)
         i0, i1 = int(a * SR), int(b * SR)
         Z = dunkelhall(dumpf(Z, T, cl))
         d = dr[i0:i1] * np.minimum(1, np.arange(i1 - i0) / SR / (3.0 if a == t0 and t0 < 1 else 0.8))[:, None]
-        Z[i0:i1] += d * 0.185
+        Z[i0:i1] += d * 0.185 + gs[i0:i1] * 0.055 * np.minimum(1, np.arange(i1 - i0) / SR / 1.5)[:, None]
         lege(Z, bum * 0.42, a + 0.02)
         if a < cl < b:
             for q in (0, 2 * AK, 4 * AK):
@@ -219,7 +249,7 @@ def musik(M, total, P, c):
     rueck[-f:] *= np.cos(np.linspace(0, np.pi / 2, f))[:, None] ** 2      # endet weich, sonst knackt es
     for q in [g for g in gr if g > 1.7] + [cl]:       # rückwärts anschwellender Akkord zieht in jeden Einsatz
         lege(Y, rueck * db(-7 if q == cl else -5), q - len(rueck) / SR)
-    G = np.interp(T, [0, max(t0, 0.01), max(cl - 3, t0 + 1), cl, total], [db(-3), db(-3), db(-0.5), db(1), db(1)]).astype(np.float32)
+    G = np.interp(T, [0, max(t0, 0.01), max(cl - 3, t0 + 1), cl, total], [db(-1), db(-1), db(0), db(1), db(1)]).astype(np.float32)
     if "ende" in c:
         a, b = [zeit(q, P) for q in c["ende"]]
     else:
@@ -253,11 +283,14 @@ def main():
             iv.append([a, b])
     for a, b in iv:                                  # 0,2 s vorher absenken, 0,55 s danach wieder hoch
         s = np.maximum(s, np.interp(T, [a - 0.22, a, b + 0.05, b + 0.6], [0, 1, 1, 0], left=0, right=0).astype(np.float32))
-    mitte = sosfiltfilt(butter(2, [300, 4200], "band", fs=SR, output="sos"), Y, axis=0).astype(np.float32)
-    rest = Y - mitte
-    pause, spr_m, spr_r = -6.0, -14.5, -11.0         # dB unter der Stimme: Pause / Sprachband / Rest
-    g = lambda z: (db(pause) * (1 - s) + db(z) * s)[:, None] * st / mu
-    mus = mitte * g(spr_m) + rest * g(spr_r)
+    unten = tief(Y, 250)                             # Bass (nur Kopfhörer) und alles, was ein Handy abspielt, getrennt einpegeln
+    oben = Y - unten
+    hp = butter(4, 250, "high", fs=SR, output="sos")
+    sth = np.median([rms(x) for x in (sosfiltfilt(hp, ton[int(a * SR):int(b * SR)], axis=0) for _, a, b in W if b - a > 0.15 and int(b * SR) < n)])
+    akt = slice(int((info["start"] + 3) * SR), int(info["ende"][0] * SR))
+    muh, mul = rms(sosfiltfilt(hp, Y[akt], axis=0)), rms(unten[akt])
+    k = lambda p, z: (db(p) * (1 - s) + db(z) * s)[:, None]
+    mus = oben * k(*HANDY) * sth / muh + unten * k(*BASS) * st / mul
     m = ton + mus
     tmp, neu = w + "mix_musik_roh.wav", w + "mix_musik.wav"
     def schreib(p, x):

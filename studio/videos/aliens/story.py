@@ -254,7 +254,7 @@ def s13(c, u, t, S):
 
 
 SHOTS = [
-    dict(lines=["Was, wenn wir die Aliens sind?"], vis=s0, hold=0.25, title_out=0.1,
+    dict(lines=["Was, wenn wir die Aliens sind?"], vis=s0, licht=dict(r=1150, rand=0.5, kon=1.1, ziel=0.11), hold=0.25, title_out=0.1,
          title=[("ALIENS", 250, 960, 420, "Aliens", dict(anchor="m", track=0.62, drift=0, fade=0.25))]),
     dict(lines=["Klingt verrückt. Aber hör kurz zu."], vis=s1),
     dict(lines=["Seit über sechzig Jahren lauschen wir ins All. Und hören: nichts."], vis=s2, hold=0.9,

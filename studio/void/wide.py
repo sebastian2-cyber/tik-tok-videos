@@ -18,6 +18,7 @@ sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(ROOT, "doku"))
 import make_doku as MD
 import rt
+import duester as DU
 
 W, H, FPS = 1920, 1080, 30
 SR = MD.SR
@@ -175,6 +176,7 @@ def noise2(w, h, scale, seed):
 # ------------------------------------------------------------------ Leinwand
 class C:
     def __init__(self):
+        self.lab = []
         self.img = np.zeros((H, W, 3), np.float32)
         self.S = None
         self.t = 0.0
@@ -395,7 +397,7 @@ class C:
         a, ox, oy = text_mask(text, size, fname, track)
         ax = {"l": 0, "m": 0.5, "r": 1}[anchor[0]]
         ay = {"a": 0, "m": 0.5, "b": 1}[anchor[1]]
-        put(self.img, a, x - ax * a.shape[1], y - ay * a.shape[0], v, np.array(rgb, np.float32) * 0.96, shadow)
+        self.lab.append((a, x - ax * a.shape[1], y - ay * a.shape[0], v, np.array(rgb, np.float32) * 0.93, shadow))   # erst nach dem Düster-Look zeichnen, bleibt lesbar
 
     def title(self):
         """Titel an dieser Stelle der Ebenen zeichnen (dann verdeckt Späteres ihn)."""
@@ -512,7 +514,7 @@ def draw_titles(img, T, only=None, skip=()):
         x = q["x"] - {"l": pad, "m": m.shape[1] / 2, "r": m.shape[1] - pad}[an]
         rise = (1 - fin(T, q["on"], 0.5)) * 14
         put(img, m, x + (T - q["on"]) * o.get("drift", 3.0), q["y"] - m.shape[0] / 2 + rise, a * o.get("v", 1.0),
-            np.array(o.get("rgb", (0.97, 0.97, 0.98)), np.float32), 0.75, blur=(1 - a) * 5, grad=(0.80, 1.0))
+            np.array(o.get("rgb", (0.97, 0.97, 0.98)), np.float32) * (1.0 if only is None else 1.6), 0.75, blur=(1 - a) * 5, grad=(0.80, 1.0))
 
 
 # ------------------------------------------------------------------ Shot-Infos
@@ -657,14 +659,20 @@ def vhs(img, T):
             img[y0:y1, x0:x1] += (np.exp(-(((xx - X) / 2.1) ** 2 + ((yy - Y) / 1.5) ** 2)) * (a - 0.4) * 0.75)[..., None]
 
 
-def shot_img(k, T):
+def tonwert(img):
+    return 1 - np.exp(-1.12 * img - 0.35 * img * img)       # weiche Lichter
+
+
+def shot_img(k, T, roh=False):
     c = C()
     c.S = SHS[k]
     c.S.title_done = False
     c.t = T - c.S.t0
     sh = STORY.SHOTS[k]
     sh["vis"](c, clamp(c.t / c.S.dur), c.t, c.S)
-    return c.img, c.S.title_done
+    if roh:
+        return c.img
+    return DU.licht(c.img, LICHT[k], c.t, clamp(c.t / c.S.dur), T), c.S.title_done, c.lab
 
 
 def frame(i):
@@ -672,13 +680,15 @@ def frame(i):
     k = 0
     while k + 1 < len(SHS) and T >= SHS[k].t1:
         k += 1
-    img, done = shot_img(k, T)
+    img, done, lab = shot_img(k, T)
+    lab = [(1.0, q) for q in lab]
     skip = {k} if done else set()
     s = SHS[k]
     # Überblendung mittig auf dem Schnitt; "cut" = harter Schnitt
     if k + 1 < len(SHS) and T > s.t1 - XF and not STORY.SHOTS[k + 1].get("cut"):
         wgt = ease((T - (s.t1 - XF)) / XF)
-        im2, d2 = shot_img(k + 1, T)
+        im2, d2, l2 = shot_img(k + 1, T)
+        lab = [(1 - wgt, q) for _, q in lab] + [(wgt, q) for q in l2]
         img = img * (1 - wgt) + im2 * wgt
         if d2:
             skip.add(k + 1)
@@ -691,13 +701,17 @@ def frame(i):
     vig, grain = STATIC
     img = np.clip(img, 0, 1.6)
     sm = cv2.resize(img, (W // 8, H // 8), interpolation=cv2.INTER_AREA)
-    hi = np.clip(sm - 0.35, 0, None)
+    hi = np.clip(sm - 0.30, 0, None)
     bl = cv2.GaussianBlur(sm, (0, 0), 9) * 0.16 + cv2.GaussianBlur(hi, (0, 0), 4) * 0.45
     img = img + cv2.resize(bl, (W, H), interpolation=cv2.INTER_LINEAR)
-    img = 1 - np.exp(-1.12 * img - 0.35 * img * img)       # weiche Lichter
-    img = 0.062 + img * 0.938 - np.array([0.004, 0.006, 0.0], np.float32)
+    img = DU.farbe(tonwert(img), T, LICHT[k]["sat"])
+    m = float(img[::16, ::16].mean())
+    if m > 0.22:                                            # Blitze zähmen: kurz hell, aber nie ein weißer Bildschirm
+        img *= (0.22 / m) ** 0.75
     vhs(img, T)
     img *= vig
+    for w, (a, x, y, v, rgb, sh) in lab:
+        put(img, a, x, y, v * w, rgb, sh)
     draw_titles(img, T, skip=skip)
     draw_sub(img, T)
     img = img + grain[i % 6]
@@ -708,7 +722,7 @@ def frame(i):
 
 
 def init(slug):
-    global STORY, SHS, SUBS, STATIC, TITLES, TOTAL
+    global STORY, SHS, SUBS, STATIC, TITLES, TOTAL, LICHT
     STORY = MD.load_story(slug)
     P = json.load(open(os.path.join(ROOT, "cache", slug, "plan16.json")))
     SHS = [Sh(s) for s in P["shots"]]
@@ -716,6 +730,14 @@ def init(slug):
     SUBS = sub_chunks([ln for s in P["shots"] for ln in s["lines"]], set(STORY.LOWER.split()))
     TITLES = build_titles(P["shots"], STORY)
     STATIC = _static()
+    f = os.path.join(ROOT, "cache", slug, "licht.json")
+    LICHT = json.load(open(f)) if os.path.exists(f) else None
+
+
+def licht_messen(slug):
+    """Belichtung pro Szene festlegen (eigener Prozess je Lauf, danach lesen alle licht.json)"""
+    init(slug)
+    return DU.messen(slug, ROOT, SHS, STORY.SHOTS, lambda k, T: shot_img(k, T, roh=True), tonwert)
 
 
 def frame_bytes(i):
@@ -863,6 +885,9 @@ def main():
         return
     from multiprocessing import Pool
     procs = int(os.environ.get("VOID_PROCS", "4"))
+    if "--patch" not in a:
+        with Pool(1) as pool:
+            pool.apply(licht_messen, (slug,))
     if "--still" in a or "--at" in a:
         init(slug)
         if "--at" in a:
@@ -896,7 +921,7 @@ def main():
         old = os.path.join(work, "master_alt.mp4")
         os.replace(out, old)
     ff = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS),
-                           "-i", "-", "-i", wav, "-c:v", "libx264", "-preset", "veryfast", "-crf", "15", "-pix_fmt", "yuv420p",
+                           "-i", "-", "-i", wav, "-c:v", "libx264", "-preset", "veryfast", "-crf", "15", "-x264-params", "aq-mode=3:aq-strength=1.0", "-pix_fmt", "yuv420p",
                            "-c:a", "aac", "-b:a", "192k", "-shortest", "-movflags", "+faststart", out], stdin=subprocess.PIPE)
     with Pool(procs, initializer=init, initargs=(slug,)) as pool:
         if patch:       # nur frame p0..p1 neu, der Rest kommt aus dem alten Master
@@ -923,7 +948,7 @@ def main():
     ip = out.replace(".mp4", "_handy.mp4")
     log = os.path.join(work, "2pass")
     base = ["ffmpeg", "-v", "error", "-y", "-i", out, "-c:v", "libx264", "-preset", "medium", "-b:v", f"{kb}k", "-pix_fmt",
-            "yuv420p", "-passlogfile", log]
+            "yuv420p", "-x264-params", "aq-mode=3:aq-strength=1.0:deblock=-1,-1", "-passlogfile", log]
     subprocess.run(base + ["-pass", "1", "-an", "-f", "null", "-"], check=True)
     subprocess.run(base + ["-pass", "2", "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", ip], check=True)
     print("DONE", out, os.path.getsize(ip) // 1000000, "MB Handy-Kopie")

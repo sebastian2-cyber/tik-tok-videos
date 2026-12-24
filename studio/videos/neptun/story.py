@@ -379,7 +379,7 @@ SHOTS = [
          vis=s3, title=[("4,5 Milliarden", 210, 960, 220, "Viereinhalb", dict(anchor="m")), ("Kilometer", 120, 960, 370, "Kilometer", dict(anchor="m"))]),
     dict(lines=["Mit bloßem Auge siehst du ihn nie. Gefunden hat ihn zuerst die Mathematik. Denn Uranus flog nicht so, wie er sollte. Irgendetwas Unsichtbares zog an ihm."],
          vis=s4, title=[("nur mit", 100, 130, 600, "Mathematik", dict(out=7.2)), ("Mathematik", 190, 130, 735, "Mathematik", dict(out=7.2)), ("?", 330, 1480, 190, "Unsichtbares", dict(anchor="m"))]),
-    dict(lines=["In Paris rechnet einer aus, wo es sein muss, und schickt einen Brief nach Berlin. Noch in derselben Nacht haben sie ihn gefunden."], vis=s5,
+    dict(lines=["In Paris rechnet einer aus, wo es sein muss, und schickt einen Brief nach Berlin. Noch in derselben Nacht haben sie ihn gefunden."], vis=s5, licht=dict(e=1.7, kon=1.15, rand=0.4),
          title=[("1846", 280, 140, 260, 0.35, dict(out=4.6)), ("gefunden", 220, 120, 250, "gefunden")]),
     dict(lines=["Ein Jahr dauert dort 165 Erdenjahre. Seit seiner Entdeckung hat er die Sonne erst ein einziges Mal umrundet."], vis=s6,
          title=[("1 Jahr = 165 Jahre", 150, 960, 190, "165", dict(anchor="m"))]),

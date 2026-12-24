@@ -275,7 +275,7 @@ def s9(c, u, t, S):
     c.label("Dinosaurier", x0, y - 60, 46, 0.85 * fin(q, 0.1, 0.4), "lm")
     k = fin(q, 0.55, 0.35)
     w = (x1 - x0) * 0.3 / 165
-    c.line(x1 + 26, y - 7 - 60 * k, x1 + 26, y + 7 + 60 * k, 1.0 * k, max(2, int(w)), rgb=(1.0, 0.35, 0.25), glow=2.0)
+    c.line(x1 + 26, y - 7 - 60 * k, x1 + 26, y + 7 + 60 * k, 1.0 * k, max(4, int(w)), rgb=(2.8, 0.7, 0.45), glow=2.0)
     c.label("wir", x1 + 26, y + 110, 54, k, "mm", rgb=(1, 0.6, 0.5))
 
 
@@ -389,7 +389,7 @@ SHOTS = [
          title=[("87 %", 330, 130, 480, "87", dict(count=(0, 87, 0.9, i0)))]),
     dict(lines=["Ein paar Stunden früher, und er wäre vielleicht einfach ins Meer gefallen."], vis=s8,
          title=[("ein paar", 120, 90, 620, "paar"), ("Stunden", 190, 110, 770, "Stunden")]),
-    dict(lines=["Über 160 Millionen Jahre lang gehörte die Erde den Dinosauriern. Uns gibt es seit dreihunderttausend."], vis=s9,
+    dict(lines=["Über 160 Millionen Jahre lang gehörte die Erde den Dinosauriern. Uns gibt es seit dreihunderttausend."], vis=s9, licht=dict(r=980, rand=0.34, kon=1.15, ziel=0.112),
          title=[("160 Millionen", 220, 960, 420, "160", dict(anchor="m", out=4.2)), ("Jahre", 150, 960, 600, "Jahre", dict(anchor="m", out=4.2))]),
     dict(lines=["Und unsere Vorfahren? Waren damals kaum größer als eine Ratte. Und versteckten sich in der Nacht."], vis=s10,
          title=[("deine", 120, 420, 230, "unsere"), ("Vorfahren", 230, 470, 390, "Vorfahren")]),
