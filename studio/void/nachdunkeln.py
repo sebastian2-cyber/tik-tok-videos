@@ -29,11 +29,12 @@ def look(a):
     f = cv2.GaussianBlur(kl, (0, 0), 6)
     ges = float(kl.mean())
     v = min(1.0, max(0.0, (ges - 0.16) / 0.16))        # 0 = Motiv im Schwarzen (soll glühen), 1 = helles Foto füllt das Bild
+    d = min(1.0, max(0.0, (0.115 - ges) / 0.075))       # 1 = Szene ist schon dunkel: Motiv sogar leicht anheben statt verschlucken
     g = np.minimum(1, (0.19 / np.maximum(f, 0.19)) ** (0.10 + 0.52 * v)) * min(1.0, (0.13 / max(ges, 0.13)) ** 0.6)
-    g = cv2.resize(g.astype(np.float32), (W, H), interpolation=cv2.INTER_CUBIC) * VIG * (1 - 0.30 * cv2.resize(D.nebel(T), (W, H)))
+    g = cv2.resize(g.astype(np.float32), (W, H), interpolation=cv2.INTER_CUBIC) * (VIG + (1 - VIG) * 0.6 * d) * (1 - 0.30 * (1 - 0.7 * d) * cv2.resize(D.nebel(T), (W, H)))
     L = (x @ np.array([0.30, 0.55, 0.15], np.float32))[..., None]
-    y = L + (x - L) * 0.76
-    y = np.clip(y, 0, 1) ** (1.45 - 0.30 * v) * g[..., None]
+    y = L + (x - L) * (0.76 + 0.14 * d)
+    y = np.clip(y, 0, 1) ** (1.45 - 0.30 * v - 0.63 * d) * g[..., None]
     kalt = np.array([0.84, 1.0, 1.07], np.float32)
     y = y * (kalt + (1 - kalt) * np.clip(L * 1.8, 0, 1))
     y += cv2.resize(D.nebel(T, 26, -5, 1.1), (W, H))[..., None] * np.array([0.010, 0.0135, 0.0155], np.float32) + 0.006
