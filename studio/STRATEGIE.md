@@ -27,7 +27,7 @@
 - 1 Satz Frage/These + 3–5 Hashtags: Nische + breit, z. B.
   `#weltall #universum #nasa #wissen #fyp` (+ themenspezifisch: `#voyager #aliens`).
 - Bildnachweis: „Bilder: NASA/JPL-Caltech · Texturen: Solar System Scope (CC BY 4.0)“.
-- Eigene Musik in der App auf ~10–20 % Lautstärke (unsere Videos kommen ohne Musik).
+- Musik: Fassung `_Musik` ist fertig gemischt, in der App nichts mehr drunterlegen. Alternative bei Stummschaltung oder für die Monetarisierung: Fassung ohne Musik posten und den Sound in der App auf ~10–20 % zufügen.
 
 ## Geld
 - **Creator Rewards Program**: ab 10.000 Follower + 100.000 Views in 30 Tagen, Konto ≥ 18, Videos > 1 Minute,

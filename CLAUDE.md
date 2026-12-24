@@ -22,4 +22,8 @@ Wenn der Nutzer ein neues Video will:
    Download fürs iPhone: Datei-Karte im Chat klappt beim Nutzer nicht → Video (< 50 MB, crf 28) auf Branch
    `downloads` pushen und Link `https://github.com/sebastian2-cyber/tik-tok-videos/raw/downloads/<Name>.mp4` geben.
 Viral-Regeln & Posting-Zeiten: `studio/STRATEGIE.md` (Hook in 1,5 s, 61–85 s Länge, Kommentar-Frage am Ende).
-Stimme: ElevenLabs **Dean (eleven_v3)**, klingt menschlich – Schlüssel als Secret in der Umgebung. Keine Hintergrundmusik (legt der Nutzer selbst drunter). Fertige Videos nicht ins Repo committen, wenn > 50 MB.
+Stimme: ElevenLabs **Dean (eleven_v3)**, klingt menschlich – Schlüssel als Secret in der Umgebung.
+Musik: **immer mit düsterer Hintergrundmusik** („Crystal of Faded Childhood“, vom Nutzer gewählt, mit Düster-Effekt) → `studio/void/musik.py`, Ablauf in `studio/VOID.md` („Musik“).
+Der Roh-Track liegt absichtlich NICHT im öffentlichen Repo: fehlt `studio/cache/musik/crystal.wav`, den Nutzer bitten, den Clip mit dem Sound nochmal zu schicken.
+Immer zwei Fassungen auf `downloads`: `<Name>_Musik.mp4` und `<Name>.mp4` (ohne Musik, falls TikTok den Track stummschaltet).
+Fertige Videos nicht ins Repo committen, wenn > 50 MB.

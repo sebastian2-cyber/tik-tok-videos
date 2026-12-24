@@ -37,6 +37,16 @@ Bausteine: `void/wide.py` (Klasse `C`: photo, over, fog, glow, stars, line, poly
 
 ---
 
+## Musik (Standard, gilt für WIDE und hochkant)
+Nach dem Rendern, tauscht nur den Ton, Bild bleibt 1:1 (≈15 s pro Video):
+1. In `void/musik.py` bei `CUES` eine Zeile für den Slug anlegen: `start` (bei echtem Planeten-Sound am Anfang erst danach), `still` = 1–2 s Stille
+   an der krassesten Stelle („nichts“, „Herzstillstand“), `climax` = Szene des Wendepunkts (Drums setzen ein), sonst läuft sie bis zum Schluss aus.
+2. `python3 void/musik.py <slug> videos/<slug>/<slug>_handy.mp4 cache/musik/out/<Name>_Musik.mp4`
+3. Prüfen: `python3 tests/musikbild.py cache/musik/bild.png <slug>` (Pegel + Spektrum: Stopps leer? keine senkrechten Striche = Knackser?),
+   `python3 tests/baender.py <slug>` (Klangfarbe gegen das Vorbild), `python3 tests/verstehen.py <slug>` (Stimme mit Musik so gut verständlich wie ohne?).
+Düster-Effekt (Nutzerwunsch „mysteriös wie beim Typen, dunkel“): Track 11 % langsamer und 2 Halbtöne tiefer, Schicht eine Oktave darunter,
+Bandleiern, Höhen weg, großer dunkler Hall, Sub-Dröhnen auf dem Grundton, ferner Wind, tiefe Einschläge an Einsatz und Wendepunkt.
+
 # VOID hochkant (älter, 9:16)
 
 Vorlage: US-Account @logan.void ("Space should terrify you") + Analyse des eigenen 400k-Videos
