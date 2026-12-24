@@ -330,7 +330,7 @@ SHOTS = [
          title=[("1.800", 330, 960, 440, "1.800", dict(anchor="m", count=(0, 1800, 1.1, kmh))),
                 ("km/h", 130, 960, 660, "Kilometern", dict(anchor="m"))]),
     dict(lines=["Und an seinem Nordpol ist etwas, das kein Mensch erwartet hat: ein riesiges Sechseck.", "Breiter als zwei Erden."], vis=s7,
-         title=[("Sechseck", 210, 960, 540, "Sechseck", dict(anchor="m", out=6.3)),
+         title=[("Sechseck", 210, 960, 540, "Sechseck", dict(anchor="m", out=7.05)),
                 ("2 ×", 230, 1560, 430, "zwei"), ("Erde", 130, 1560, 610, "zwei")]),
     dict(lines=["Warum es seit Jahrzehnten nicht verschwindet, kann bis heute niemand sicher erklären."], vis=s8, licht=dict(x=820, y=600, r=640, rand=0.12, kon=1.35),
          title=[("Warum", 150, 170, 270, "Warum"), ("niemand", 230, 420, 560, "niemand"), ("weiß es", 130, 900, 720, "sicher")]),
