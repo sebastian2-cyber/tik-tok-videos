@@ -69,6 +69,7 @@ Nach dem Rendern, tauscht nur den Ton, Bild bleibt 1:1 (≈15 s pro Video):
    18 dB waren dem Nutzer „fast gar nicht“ hörbar. Regler: `HANDY`/`BASS` in `void/musik.py`.
 4. Prüfen: `python3 tests/musikbild.py cache/musik/bild.png <slug>` (Pegel + Spektrum: Stopps leer? keine senkrechten Striche = Knackser?),
    `python3 tests/baender.py <slug>` (Klangfarbe gegen das Vorbild), `python3 tests/verstehen.py <slug>` (Stimme mit Musik so gut verständlich wie ohne?).
+Harte Einschläge: der AAC-Encoder von ffmpeg macht daraus sonst Spitzen über 0 dB (Knackser). Deshalb immer `-aac_pns 0 -aac_tns 0` und die fertige MP4 dekodieren und gegen die WAV messen.
 Düster-Effekt (Nutzerwunsch „mysteriös wie beim Typen, dunkel“): Track 11 % langsamer und 2 Halbtöne tiefer, Schicht eine Oktave darunter,
 Bandleiern, Höhen gedämpft, großer dunkler Hall, Sub-Dröhnen auf dem Grundton, ferner Wind, tiefe Einschläge an Einsatz und Wendepunkt,
 Sättigung (Bass bekommt Obertöne fürs Handy) und eine Geister-Schicht (reibende Halbtöne, ferne fallende Rufe). Nicht zu dumpf filtern: reiner Bass ist am Handy unhörbar.

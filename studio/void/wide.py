@@ -928,21 +928,22 @@ def main():
         return
     nf = int(total * FPS)
     out = os.path.join(ROOT, "videos", slug, f"{slug}.mp4")
-    patch = "--patch" in a      # --patch 72,76: nur diese Sekunden ersetzen (Länge und Ton unverändert)
+    patch = "--patch" in a      # --patch 72,76[,80,83 …]: nur diese Sekunden ersetzen (Länge unverändert)
     if patch:
-        p0, p1 = [int(float(x) * FPS) for x in a[a.index("--patch") + 1].split(",")]
+        q = [int(float(x) * FPS) for x in a[a.index("--patch") + 1].split(",")]
+        wahl = [i for p0, p1 in zip(q[::2], q[1::2]) for i in range(p0, min(p1, nf))]
         old = os.path.join(work, "master_alt.mp4")
         os.replace(out, old)
     ff = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS),
                            "-i", "-", "-i", wav, "-c:v", "libx264", "-preset", "veryfast", "-crf", "15", "-x264-params", "aq-mode=3:aq-strength=1.0", "-pix_fmt", "yuv420p",
-                           "-c:a", "aac", "-b:a", "192k", "-shortest", "-movflags", "+faststart", out], stdin=subprocess.PIPE)
+                           "-c:a", "aac", "-aac_pns", "0", "-aac_tns", "0", "-b:a", "192k", "-shortest", "-movflags", "+faststart", out], stdin=subprocess.PIPE)
     with Pool(procs, initializer=init, initargs=(slug,)) as pool:
-        if patch:       # nur frame p0..p1 neu, der Rest kommt aus dem alten Master
+        if patch:       # nur die gewählten Bilder neu, der Rest kommt aus dem alten Master
             dec = subprocess.Popen(["ffmpeg", "-v", "error", "-i", old, "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], stdout=subprocess.PIPE)
-            neu = pool.imap(frame_bytes, range(p0, p1), chunksize=4)
+            neu, da = pool.imap(frame_bytes, wahl, chunksize=4), set(wahl)
             for i in range(nf):
                 b = dec.stdout.read(W * H * 3)
-                if p0 <= i < p1:
+                if i in da:
                     b = next(neu)
                 if len(b) < W * H * 3:
                     raise SystemExit(f"alter Master endet bei frame {i}, erwartet {nf}")
@@ -963,7 +964,7 @@ def main():
     base = ["ffmpeg", "-v", "error", "-y", "-i", out, "-c:v", "libx264", "-preset", "medium", "-b:v", f"{kb}k", "-pix_fmt",
             "yuv420p", "-x264-params", "aq-mode=3:aq-strength=1.0:deblock=-1,-1", "-passlogfile", log]
     subprocess.run(base + ["-pass", "1", "-an", "-f", "null", "-"], check=True)
-    subprocess.run(base + ["-pass", "2", "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", ip], check=True)
+    subprocess.run(base + ["-pass", "2", "-c:a", "aac", "-aac_pns", "0", "-aac_tns", "0", "-b:a", "128k", "-movflags", "+faststart", ip], check=True)
     print("DONE", out, os.path.getsize(ip) // 1000000, "MB Handy-Kopie")
 
 

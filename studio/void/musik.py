@@ -312,7 +312,7 @@ def main():
     print(slug, {k: np.round(x, 1).tolist() for k, x in info.items()}, f"| Abstand Pause {ab[0]:.1f} dB, Sprache {ab[1]:.1f} dB | {lufs(neu):.1f} LUFS", flush=True)
     if "--nur-ton" in sys.argv:
         return
-    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", bild, "-i", neu, "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-shortest",
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", bild, "-i", neu, "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-aac_pns", "0", "-aac_tns", "0", "-b:a", "192k", "-shortest",
                     "-movflags", "+faststart", aus], check=True)
     print("DONE", aus, os.path.getsize(aus) // 1000000, "MB", flush=True)
 

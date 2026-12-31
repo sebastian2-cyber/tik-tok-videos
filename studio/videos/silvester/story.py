@@ -145,7 +145,7 @@ def riss(c, t, x, y, hell=1.0):
 
 
 # ---------------------------------------------------------------- 0 Feuerwerk
-RAK0 = [(-0.34, 1090, 330, 470, 340, "gold", "kugel", 11), (-0.55, 380, 330, 330, 220, "rot", "kugel", 18), (-0.12, 1600, 250, 300, 200, "eis", "kugel", 19), (0.50, 640, 280, 340, 220, "rot", "kugel", 12), (0.80, 1530, 270, 330, 230, "eis", "kugel", 13),
+RAK0 = [(-0.34, 1090, 330, 470, 340, "gold", "kugel", 11), (-0.55, 380, 330, 330, 220, "rot", "kugel", 18), (-0.12, 1600, 250, 300, 200, "eis", "kugel", 19), (0.20, 700, 250, 340, 220, "rot", "kugel", 12), (0.80, 1530, 270, 330, 230, "eis", "kugel", 13),
         (1.18, 800, 230, 300, 230, "gold", "weide", 14), (1.55, 1250, 400, 300, 200, "rot", "ring", 15), (1.90, 560, 330, 420, 300, "gold", "kugel", 16),
         (2.05, 1500, 350, 380, 260, "eis", "kugel", 17)]
 
@@ -513,7 +513,7 @@ def s7(c, u, t, S):
         r = np.hypot(xx - 1190, (yy - 260) * 1.7)
         fen = np.exp(-(r / 420) ** 2)
         la = np.exp(-np.abs(we) * 3.0)
-        h = 0.20 + (0 if z < 0 else 2.4 * math.exp(-z * 1.3)) + 0.18 * clamp(g / 2.4) ** 2
+        h = 0.46 + (0 if z < 0 else 2.4 * math.exp(-z * 1.3)) + 0.18 * clamp(g / 2.4) ** 2
         c.img += (la * (0.10 + fen) * 0.55 * h + fen * 0.35 * h)[..., None].astype(np.float32) * np.array([0.45, 0.88, 1.0], np.float32)
         X.schnee(c, t, 200, 3, (4, 10), 0.4)
         for i, (art, x, y, s, w) in enumerate(((1, 700, 660, 420, 18), (0, 1240, 700, 230, -30), (5, 1430, 430, 210, 8), (1, 1080, 520, 190, 160), (0, 480, 470, 130, 50))):
@@ -525,7 +525,7 @@ def s7(c, u, t, S):
 
 
 # ---------------------------------------------------------------- 8 Countdown – hier nicht
-RAK8 = [(1.10, 960, 400, 420, 260, "gold", "kugel", 31), (1.60, 960, 400, 420, 260, "rot", "kugel", 32), (2.06, 960, 400, 460, 300, "gold", "kugel", 33)]
+RAK8 = [(0.05, 430, 330, 260, 170, "eis", "kugel", 35), (0.45, 1510, 300, 280, 180, "rot", "kugel", 36), (1.10, 960, 400, 420, 260, "gold", "kugel", 31), (1.60, 960, 400, 420, 260, "rot", "kugel", 32), (2.06, 960, 400, 460, 300, "gold", "kugel", 33)]
 
 
 def s8(c, u, t, S):
@@ -682,8 +682,16 @@ def s11(c, u, t, S):
     h = F.himmel(c, t, raks11(S), gain=1.25)
     F.stadt(c, t, mensch=(1600, 230), hell=min(0.7, 0.5 * h))
     k = fin(t, S.w("selbst"), 0.25)
-    if t < S.w("selbst"):
-        uhr(c, 0, text="--:--:--", v=0.35, rgb=(1, 0.4, 0.3))
+    a, weg = S.w("selbst"), S.w("können")
+    if t < a:                                                 # die tote Uhr kommt groß zurück …
+        z = 1 + 0.05 * math.sin(t * 50) * clamp(t / a) ** 2
+        uhr(c, 0, text="--:--:--", v=(0.9 if int(t * 9) % 3 else 0.35) * fin(t, 0.0, 0.25), y=430, size=int(200 * z) // 4 * 4, rgb=(1, 0.36, 0.26))
+    elif t < weg + 0.55:                                      # … springt an und fliegt nach oben an ihren Platz
+        m = ease(clamp((t - weg) / 0.55))
+        an = math.exp(-(t - a) * 6)
+        uhr(c, T, v=lerp(1.0, 0.75, m), y=lerp(430, 78, m), size=int(lerp(200, 46, m)), rgb=(1, 1 - 0.6 * an, 1 - 0.7 * an))
+        c.fog(960, 430, 700, (0.10, 0.13, 0.16), 0.55 * (1 - m) * (0.4 + 0.6 * an))
+        riss(c, t - a, 960, 430, 0.22)
     else:
         uhr(c, T, **{**uhrrot(T), "v": 0.75 * k + 0.2 * clamp((T - ende() + 10) / 8)})
     for w, z, n in (("Drei", "3", "Lass"), ("Zwei:", "2", "Schreib"), ("Eins", "1", "Folg")):
@@ -749,7 +757,7 @@ IDX = [
     dict(vis=s8, cut=True, title_out=0.0, hold=0.45, licht=dict(x=960, y=440, r=1400, rand=0.45, kon=1.0, e=0.80, sat=0.95, neb=0.05), title=[("hier nicht", 170, 960, 500, "nicht", M(fade=0.12))]),
     dict(vis=s9, title_out=0.0, hold=0.55, licht=dict(x=1000, y=520, r=1300, rand=0.4, kon=1.0, e=0.95, sat=0.7, neb=0.06), title=[("getroffen", 170, 1370, 560, "getroffen", M(fade=0.12))]),
     dict(vis=s10, title_out=0.0, hold=0.25, licht=dict(x=960, y=480, r=1300, rand=0.35, kon=1.0, e=0.95, sat=0.9, neb=0.06),
-         title=[("auf uns", 170, 960, 760, "auf", M(out=6.7, fade=0.12)), ("2025", 170, 420, 740, "Zweitausend", M(out=9.0)), ("daneben", 150, 960, 760, "daneben", M(out=10.44, fade=0.12)), ("… wohl.", 200, 960, 740, 10.46, M(fade=0.08))]),
+         title=[("auf uns", 170, 960, 760, "auf", M(out=6.45, fade=0.12)), ("2025", 170, 420, 740, 6.85, M(out=9.0)), ("daneben", 150, 960, 760, "daneben", M(out=10.44, fade=0.12)), ("… wohl.", 200, 960, 740, 10.46, M(fade=0.08))]),
     dict(vis=s11, title_out=0.55, licht=dict(x=960, y=440, r=1400, rand=0.45, kon=1.0, e=0.85, sat=0.95, neb=0.05),
          title=[("Like", 170, 960, 690, "Like", M(out=6.1, fade=0.12)), ("Kommentar", 150, 960, 700, "mir", M(out=10.2, fade=0.12)), ("Folgen", 170, 960, 690, "Folg", M(fade=0.12))]),
     dict(vis=s12, title_out=0.0, tail=2.9, licht=dict(x=960, y=460, r=1400, rand=0.45, kon=1.0, e=0.85, sat=0.85, neb=0.05), title=[("Guten Rutsch.", 150, 960, 330, 5.45, M(fade=0.15))]),
@@ -834,6 +842,9 @@ def audio(fx, vo, S, total, add, SR):
     # Uhr tickt bis Null, am Ende doppelt so schnell
     e = S[12].t0 + S[12].end("Rakete") + 0.10
     t0 = S[11].t0 + S[11].w("selbst")
+    add(fx, ein, t0 - 0.02, 0.26)
+    for j in range(2):
+        rak(S[8].t0 + RAK8[j][0], 0.30, j + 1, False)
     for i in range(int(e - t0) + 1):
         add(fx, tk if i % 2 else tk2, e - i, 0.26 if i > 6 else 0.36)
         if i < 5:
