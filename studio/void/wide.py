@@ -553,12 +553,19 @@ def sub_chunks(lines, lower):
         words = ln["words"]
         subw = ln["sub"].split()
         if ln["sub"] != ln["say"]:
-            st = (ln["t1"] - ln["t0"]) / len(subw)
-            words = [(w, ln["t0"] + i * st, ln["t0"] + (i + 1) * st) for i, w in enumerate(subw)]
-        first, cur, parts = True, [], []
+            if len(subw) == len(words):          # „2022“ statt „Zweitausend…“: gleiche Wortzahl → echte Wortzeiten
+                words = [(w, x[1], x[2]) for w, x in zip(subw, words)]
+            else:
+                st = (ln["t1"] - ln["t0"]) / len(subw)
+                words = [(w, ln["t0"] + i * st, ln["t0"] + (i + 1) * st) for i, w in enumerate(subw)]
+        first, cur, parts, zu = True, [], [], []
         for w, a, b in words:
             ww = re.sub(r"\[[^\]]*\]", "", w)
             clean = re.sub(r"[.,;:!?…\"„“»«]+$|^[\"„“»«]+", "", ww).strip()
+            if re.fullmatch(r"\d+\.", ww):                # „9. Oktober“: kein Satzende
+                cur.append((ww, a, b))
+                first = False
+                continue
             if clean in ("–", "-", ""):
                 if cur:
                     parts.append(cur)
@@ -571,15 +578,20 @@ def sub_chunks(lines, lower):
             if re.search(r"[.,;:!?…]$", ww):
                 parts.append(cur)
                 cur = []
+                if first:
+                    zu.append(id(parts[-1]))
         if cur:
             parts.append(cur)
         # sehr kurze Teile zusammenziehen
         merged = []
+        satz = getattr(globals().get("STORY"), "SUB_SATZ", False)      # True: nie über ein Satzende hinweg zusammenziehen
+        vor = None
         for p in parts:
-            if merged and len(" ".join(x[0] for x in merged[-1] + p)) <= 34 and p[0][1] - merged[-1][-1][2] < 0.28:
+            if merged and not (satz and vor in zu) and len(" ".join(x[0] for x in merged[-1] + p)) <= 34 and p[0][1] - merged[-1][-1][2] < 0.28:
                 merged[-1] = merged[-1] + p
             else:
                 merged.append(p)
+            vor = id(p)
         for p in merged:
             n = max(1, math.ceil(len(" ".join(x[0] for x in p)) / 50))
             tgt = len(" ".join(x[0] for x in p)) / n
@@ -706,8 +718,9 @@ def frame(i):
     img = img + cv2.resize(bl, (W, H), interpolation=cv2.INTER_LINEAR)
     img = DU.farbe(tonwert(img), T, LICHT[k]["sat"])
     m = float(img[::16, ::16].mean())
-    if m > 0.22:                                            # Blitze zähmen: kurz hell, aber nie ein weißer Bildschirm
-        img *= (0.22 / m) ** 0.75
+    mx = getattr(STORY, "BLITZ", 0.22)
+    if m > mx:                                              # Blitze zähmen: kurz hell, aber nie ein weißer Bildschirm
+        img *= (mx / m) ** 0.75
     vhs(img, T)
     img *= vig
     for w, (a, x, y, v, rgb, sh) in lab:

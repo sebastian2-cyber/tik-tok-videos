@@ -53,6 +53,11 @@ einmal (≈7 s, liegt dann in `cache/loch/`), `loch.bild(karte, t, sky=…)` mal
 - `void/bibliothek.py`: endlose sechseckige Bibliothek als Raytracer (`bild`, `ort`), ein Buch kann leuchten, Figur als Schattenriss. ≈1 s pro Bild.
 - Bilder: `assets/dore` (Gustave Doré, gemeinfrei), `assets/meer` (NOAA Ocean Exploration + NASA, gemeinfrei). Nicht nehmen: Bilder von Ocean Exploration Trust/Nautilus und MBARI (nicht gemeinfrei).
 - Vorlagen: `videos/gott` (Zahlen, Regler, Stich), `videos/bloop` (echter Ton, Fotos), `videos/babel` (Text, 3D-Raum).
+- `void/feuerwerk.py`: Feuerwerk (Kugel, Weide, Ring und Formen: Herz, Sprechblase, Plus), Nachtstadt am Wasser mit Spiegelung, dazu Knall, Knistern, Pfeifen, Sog, Einschlag, Ticken.
+- Vorlage `videos/silvester`: harmloser Einstieg → Wende nach 2 s; **Countdown-Uhr** oben läuft bis zum letzten Knall (Grund zum Dranbleiben), stirbt in der Mitte und kommt zurück;
+  Like/Kommentar/Folgen als „Drei, zwei, eins“ in die Geschichte gebaut statt drangehängt. `hol.sh` holt die NASA-Bilder.
+- Lauter Knall nie genau auf den Wortanfang legen (verschluckt „Blitz“ → „Witz“), sondern aufs Wortende: `S.end("Blitz")`. Mit Whisper gegenhören.
+- `SUB_SATZ = True` in der Story trennt Untertitel immer am Satzende; `BLITZ` = wie hell ein Blitz kurz werden darf (Standard 0.22).
 - Zeit in Szenen kann beim Überblenden negativ sein: nie `t ** 1.5` ohne `max(0, …)`. `tests/edges.py` findet das, nach JEDER Änderung laufen lassen. `tests/titel.py` meldet zu kurze Titel.
 
 ## Musik (Standard, gilt für WIDE und hochkant)

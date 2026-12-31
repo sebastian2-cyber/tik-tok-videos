@@ -36,6 +36,7 @@ CUES = {
     "gott": dict(start=0, still=[("11:niemand", "12")], climax="12"),
     "bloop": dict(start="1:Pazifik", still=[("11:finden>", "12")], climax="12"),
     "babel": dict(start=0, still=[("9:stimmt", "10")], climax="10"),
+    "silvester": dict(start="1:zurückgeschossen", still=[("8:Hier", "9:siehst>")], climax="11"),
     "lochton": dict(start="1:Filmsound>", still=[("8:niemand", "9")], climax="9"),
 }
 db = lambda x: 10 ** (x / 20)
